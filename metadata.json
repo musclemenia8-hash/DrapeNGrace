@@ -1,0 +1,6 @@
+{
+  "name": "DRAPE N GRACE",
+  "description": "Luxury Indian ethnic fashion store featuring curated kurtis, sarees, and festive collections.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

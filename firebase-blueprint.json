@@ -1,0 +1,230 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "A luxury Indian ethnic wear product listed in Drape N Grace",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sku": { "type": "string", "maxLength": 64 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "category": { "type": "string", "maxLength": 80 },
+        "tags": { "type": "array" },
+        "description": { "type": "string", "maxLength": 2500 },
+        "sellingPrice": { "type": "number" },
+        "originalPrice": { "type": "number" },
+        "images": { "type": "array" },
+        "primaryImage": { "type": "string", "maxLength": 500 },
+        "videos": { "type": "array" },
+        "sizes": { "type": "array" },
+        "colors": { "type": "array" },
+        "fabric": { "type": "string", "maxLength": 160 },
+        "occasion": { "type": "string", "maxLength": 160 },
+        "pattern": { "type": "string", "maxLength": 160 },
+        "stock": { "type": "number" },
+        "available": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["active", "draft", "archived"] },
+        "isFeatured": { "type": "boolean" },
+        "isNewArrival": { "type": "boolean" },
+        "isBestSeller": { "type": "boolean" },
+        "isTrending": { "type": "boolean" },
+        "isDemoPrice": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "sku", "name", "category", "sellingPrice", "primaryImage", "status"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Storefront navigation and circular showcase category",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "slug": { "type": "string", "maxLength": 80 },
+        "image": { "type": "string", "maxLength": 500 },
+        "description": { "type": "string", "maxLength": 400 },
+        "visible": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "slug", "image", "visible"]
+    },
+    "StorefrontSettings": {
+      "title": "StorefrontSettings",
+      "description": "Global brand, hero slider, announcements, policy, and contact configuration",
+      "type": "object",
+      "properties": {
+        "brandName": { "type": "string", "maxLength": 80 },
+        "logoUrl": { "type": "string", "maxLength": 500 },
+        "whatsappNumber": { "type": "string", "maxLength": 24 },
+        "contactPhone": { "type": "string", "maxLength": 24 },
+        "contactEmail": { "type": "string", "maxLength": 120 },
+        "businessAddress": { "type": "string", "maxLength": 400 },
+        "facebookName": { "type": "string", "maxLength": 80 },
+        "facebookUrl": { "type": "string", "maxLength": 300 },
+        "instagramName": { "type": "string", "maxLength": 80 },
+        "instagramUrl": { "type": "string", "maxLength": 300 },
+        "announcements": { "type": "array" },
+        "heroSlides": { "type": "array" },
+        "promoBanner": { "type": "object" },
+        "shippingConfig": { "type": "object" },
+        "returnPolicy": { "type": "object" },
+        "homepageSections": { "type": "object" },
+        "aboutStory": { "type": "string", "maxLength": 2000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["brandName", "whatsappNumber"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Prepaid customer order record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderNumber": { "type": "string", "maxLength": 40 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "mobile": { "type": "string", "maxLength": 20 },
+        "email": { "type": "string", "maxLength": 140 },
+        "addressLine": { "type": "string", "maxLength": 400 },
+        "city": { "type": "string", "maxLength": 80 },
+        "state": { "type": "string", "maxLength": 80 },
+        "pinCode": { "type": "string", "maxLength": 12 },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "discountCode": { "type": "string", "maxLength": 40 },
+        "discountAmount": { "type": "number" },
+        "shippingCharge": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["prepaid_westro"] },
+        "paymentStatus": { "type": "string", "enum": ["awaiting_gateway_setup", "pending_verification", "paid", "failed", "refunded"] },
+        "orderStatus": { "type": "string", "enum": ["pending_payment", "confirmed", "packed", "shipped", "delivered", "return_requested", "cancelled"] },
+        "trackingNote": { "type": "string", "maxLength": 300 },
+        "returnReason": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orderNumber", "userId", "customerName", "mobile", "addressLine", "city", "state", "pinCode", "totalAmount", "paymentMethod", "paymentStatus", "orderStatus"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private customer profile and saved addresses",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 140 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "addresses": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Verified customer review awaiting or past moderation",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productId": { "type": "string", "maxLength": 64 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "maxLength": 80 },
+        "rating": { "type": "number" },
+        "comment": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["pending", "approved", "hidden"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "productId", "userId", "customerName", "rating", "comment", "status"]
+    },
+    "Discount": {
+      "title": "Discount",
+      "description": "Admin-configured promo coupon code",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "code": { "type": "string", "maxLength": 32 },
+        "type": { "type": "string", "enum": ["percent", "fixed"] },
+        "value": { "type": "number" },
+        "minOrder": { "type": "number" },
+        "active": { "type": "boolean" },
+        "description": { "type": "string", "maxLength": 200 }
+      },
+      "required": ["id", "code", "type", "value", "active"]
+    },
+    "Enquiry": {
+      "title": "Enquiry",
+      "description": "Customer contact enquiry submitted via Contact Us",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "email": { "type": "string", "maxLength": 140 },
+        "subject": { "type": "string", "maxLength": 160 },
+        "message": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["new", "replied", "closed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "phone", "message", "status"]
+    },
+    "MediaItem": {
+      "title": "MediaItem",
+      "description": "Metadata reference for an uploaded brand image or video",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "url": { "type": "string", "maxLength": 500 },
+        "type": { "type": "string", "enum": ["image", "video"] },
+        "label": { "type": "string", "maxLength": 160 },
+        "productId": { "type": "string", "maxLength": 64 },
+        "slot": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "url", "type", "label"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": "Product",
+      "description": "Product catalog readable by storefront visitors and managed by admins"
+    },
+    "/categories/{categoryId}": {
+      "schema": "Category",
+      "description": "Circular category showcase items and navigation taxonomy"
+    },
+    "/settings/{settingId}": {
+      "schema": "StorefrontSettings",
+      "description": "Public storefront configuration managed by admins"
+    },
+    "/orders/{orderId}": {
+      "schema": "Order",
+      "description": "Prepaid customer orders accessible only by owner or admin"
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": "UserProfile",
+      "description": "Private customer profile and saved delivery addresses"
+    },
+    "/users/{userId}/wishlist/{productId}": {
+      "schema": "Product",
+      "description": "Synchronized wishlist product references for a customer"
+    },
+    "/reviews/{reviewId}": {
+      "schema": "Review",
+      "description": "Genuine customer reviews moderated by admins"
+    },
+    "/discounts/{discountId}": {
+      "schema": "Discount",
+      "description": "Admin-managed promotional discount codes"
+    },
+    "/enquiries/{enquiryId}": {
+      "schema": "Enquiry",
+      "description": "Contact form enquiries readable only by admins"
+    },
+    "/media/{mediaId}": {
+      "schema": "MediaItem",
+      "description": "Uploaded asset metadata linking images and videos to products or hero slots"
+    }
+  }
+}

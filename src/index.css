@@ -1,0 +1,119 @@
+@import "tailwindcss";
+
+@theme {
+  --color-cream: #f3e8d5;
+  --color-cream-soft: #faf4ea;
+  --color-cream-dark: #d8c5a7;
+  --color-champagne: #e8dcc7;
+  --color-beige-rose: #b8988e;
+  --color-beige-rose-soft: #cbb0a6;
+  --color-beige-rose-deep: #967268;
+  --color-shining-peach-light: #ffebdd;
+  --color-shining-peach: #ffd8be;
+  --color-shining-peach-deep: #f7ba99;
+  --color-dark-rose: #5f3a3a;
+  --color-dark-rose-deep: #4a2b2c;
+  --color-dark-rose-soft: #75494a;
+  --color-chocolate: #2e1e19;
+  --color-chocolate-muted: #543c34;
+  --color-emerald-brand: #0e3b20;
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #f3e8d5;
+    color: #2e1e19;
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    overflow-x: clip;
+    font-size: 17px;
+    line-height: 1.62;
+    font-weight: 450;
+    background-color: #f3e8d5;
+    color: #2e1e19;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: "Cormorant Garamond", Georgia, serif;
+    letter-spacing: 0.015em;
+  }
+}
+
+/* Mandatory LEFT -> RIGHT continuous marquee animation */
+@keyframes marquee-ltr {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0%, 0, 0);
+  }
+}
+
+.animate-marquee-ltr {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: marquee-ltr 32s linear infinite;
+}
+
+.animate-marquee-ltr:hover {
+  animation-play-state: paused;
+}
+
+@media (max-width: 640px) {
+  .animate-marquee-ltr {
+    animation-duration: 24s;
+  }
+}
+
+/* Subtle luxury Ken Burns drift for poster hero slides */
+@keyframes hero-kenburns {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.06) translate3d(-0.6%, -0.5%, 0);
+  }
+}
+
+.animate-hero-kenburns {
+  animation: hero-kenburns 8s ease-out forwards;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee-ltr,
+  .animate-hero-kenburns {
+    animation: none !important;
+  }
+}
+
+/* Clean hidden scrollbar for the single-row circular category strip */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Utility formatting for prices and tabular figures */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Safe area bottom padding for raised mobile floating nav */
+.pb-floating-nav {
+  padding-bottom: calc(8.75rem + env(safe-area-inset-bottom, 0px));
+}

@@ -1,0 +1,947 @@
+import {
+  createContext,
+  ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
+import {
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut as firebaseSignOut,
+  User,
+} from 'firebase/auth';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  query,
+  serverTimestamp,
+  setDoc,
+  where,
+  writeBatch,
+} from 'firebase/firestore';
+import {
+  auth,
+  db,
+  googleProvider,
+  handleFirestoreError,
+  OperationType,
+  testFirestoreConnection,
+} from '../lib/firebase';
+import {
+  ADMIN_EMAIL,
+  INITIAL_MEDIA_LIBRARY,
+  SEED_CATEGORIES,
+  SEED_PRODUCTS,
+  SEED_SETTINGS,
+} from '../data/seedCatalog';
+import type {
+  AppView,
+  CartItem,
+  Category,
+  CustomerEnquiry,
+  CustomerReview,
+  DiscountCode,
+  MediaAsset,
+  OrderRecord,
+  Product,
+  StorefrontSettings,
+  UserProfile,
+} from '../types/store';
+
+interface ToastMessage {
+  id: number;
+  text: string;
+  kind: 'info' | 'success' | 'error';
+}
+
+interface StoreContextValue {
+  view: AppView;
+  navigate: (next: AppView, opts?: { category?: string; productId?: string; search?: string }) => void;
+  selectedCategory: string;
+  setSelectedCategory: (cat: string) => void;
+  searchQuery: string;
+  setSearchQuery: (q: string) => void;
+  activeProductId: string | null;
+  activeProduct: Product | null;
+  quickViewProduct: Product | null;
+  setQuickViewProduct: (p: Product | null) => void;
+  drawerOpen: boolean;
+  setDrawerOpen: (open: boolean) => void;
+  searchOpen: boolean;
+  setSearchOpen: (open: boolean) => void;
+
+  // Catalog & Settings
+  products: Product[];
+  categories: Category[];
+  settings: StorefrontSettings;
+  reviews: CustomerReview[];
+  discounts: DiscountCode[];
+  mediaLibrary: MediaAsset[];
+  orders: OrderRecord[];
+  enquiries: CustomerEnquiry[];
+  dbSeeded: boolean;
+  loadingCatalog: boolean;
+
+  // Auth & User
+  user: User | null;
+  authReady: boolean;
+  isAdmin: boolean;
+  userProfile: UserProfile | null;
+  signInWithGoogle: () => Promise<void>;
+  signOutUser: () => Promise<void>;
+  saveUserProfile: (profile: Omit<UserProfile, 'uid'>) => Promise<void>;
+
+  // Cart & Wishlist
+  cart: CartItem[];
+  cartCount: number;
+  cartSubtotal: number;
+  addToCart: (product: Product, size: string, color?: string, qty?: number) => void;
+  updateCartQty: (productId: string, size: string, qty: number) => void;
+  removeFromCart: (productId: string, size: string) => void;
+  clearCart: () => void;
+  wishlistIds: string[];
+  toggleWishlist: (productId: string) => Promise<void>;
+  isWishlisted: (productId: string) => boolean;
+
+  // Mutations (Customer & Admin)
+  placeOrder: (order: Omit<OrderRecord, 'createdAt' | 'userId'>) => Promise<OrderRecord>;
+  requestOrderReturn: (orderId: string, reason: string) => Promise<void>;
+  submitReview: (input: { productId: string; rating: number; comment: string; customerName: string }) => Promise<void>;
+  submitEnquiry: (input: { name: string; phone: string; email: string; subject: string; message: string }) => Promise<void>;
+  saveProduct: (product: Product) => Promise<void>;
+  deleteProduct: (productId: string) => Promise<void>;
+  saveCategory: (category: Category) => Promise<void>;
+  deleteCategory: (categoryId: string) => Promise<void>;
+  saveSettings: (next: StorefrontSettings) => Promise<void>;
+  updateOrderStatus: (orderId: string, patch: Partial<OrderRecord>) => Promise<void>;
+  saveReviewStatus: (reviewId: string, status: CustomerReview['status']) => Promise<void>;
+  deleteReview: (reviewId: string) => Promise<void>;
+  saveDiscount: (discount: DiscountCode) => Promise<void>;
+  deleteDiscount: (discountId: string) => Promise<void>;
+  updateEnquiryStatus: (enquiryId: string, status: CustomerEnquiry['status']) => Promise<void>;
+  addMediaAsset: (asset: MediaAsset) => Promise<void>;
+  deleteMediaAsset: (assetId: string) => Promise<void>;
+  seedDatabaseToFirestore: () => Promise<void>;
+  refreshAdminData: () => Promise<void>;
+
+  // Toast
+  toast: ToastMessage | null;
+  notify: (text: string, kind?: ToastMessage['kind']) => void;
+  dismissToast: () => void;
+}
+
+const CART_STORAGE_KEY = 'dng_cart_v1';
+const WISHLIST_STORAGE_KEY = 'dng_wishlist_v1';
+const LOCAL_ORDERS_KEY = 'dng_local_orders_v1';
+
+const StoreContext = createContext<StoreContextValue | null>(null);
+
+function readLocalJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const [view, setView] = useState<AppView>('home');
+  const [selectedCategory, setSelectedCategory] = useState<string>('All');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [activeProductId, setActiveProductId] = useState<string | null>(null);
+  const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  const [products, setProducts] = useState<Product[]>(SEED_PRODUCTS);
+  const [categories, setCategories] = useState<Category[]>(SEED_CATEGORIES);
+  const [settings, setSettings] = useState<StorefrontSettings>(SEED_SETTINGS);
+  const [reviews, setReviews] = useState<CustomerReview[]>([]);
+  const [discounts, setDiscounts] = useState<DiscountCode[]>([]);
+  const [mediaLibrary, setMediaLibrary] = useState<MediaAsset[]>(INITIAL_MEDIA_LIBRARY);
+  const [orders, setOrders] = useState<OrderRecord[]>(() => readLocalJson<OrderRecord[]>(LOCAL_ORDERS_KEY, []));
+  const [enquiries, setEnquiries] = useState<CustomerEnquiry[]>([]);
+  const [dbSeeded, setDbSeeded] = useState(false);
+  const [loadingCatalog, setLoadingCatalog] = useState(true);
+
+  const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+
+  const [cart, setCart] = useState<CartItem[]>(() => readLocalJson<CartItem[]>(CART_STORAGE_KEY, []));
+  const [wishlistIds, setWishlistIds] = useState<string[]>(() =>
+    readLocalJson<string[]>(WISHLIST_STORAGE_KEY, [])
+  );
+
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  const notify = useCallback((text: string, kind: ToastMessage['kind'] = 'info') => {
+    const id = Date.now();
+    setToast({ id, text, kind });
+    window.setTimeout(() => {
+      setToast((prev) => (prev?.id === id ? null : prev));
+    }, 3600);
+  }, []);
+
+  const dismissToast = useCallback(() => setToast(null), []);
+
+  const isAdmin = Boolean(
+    user?.emailVerified && user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()
+  );
+
+  // Persist cart & wishlist locally
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+    } catch {
+      // ignore storage errors
+    }
+  }, [cart]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(wishlistIds));
+    } catch {
+      // ignore storage errors
+    }
+  }, [wishlistIds]);
+
+  // URL parameter hydration for clean deep links
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const v = params.get('view') as AppView | null;
+    const p = params.get('product');
+    const c = params.get('category');
+    if (c) setSelectedCategory(c);
+    if (p) {
+      setActiveProductId(p);
+      setView('product');
+    } else if (v && ['home', 'shop', 'cart', 'wishlist', 'checkout', 'account', 'about', 'contact', 'shipping', 'returns', 'privacy', 'admin'].includes(v)) {
+      setView(v);
+    }
+  }, []);
+
+  const navigate = useCallback(
+    (next: AppView, opts?: { category?: string; productId?: string; search?: string }) => {
+      setView(next);
+      setDrawerOpen(false);
+      if (opts?.category !== undefined) setSelectedCategory(opts.category);
+      if (opts?.search !== undefined) setSearchQuery(opts.search);
+      if (opts?.productId !== undefined) setActiveProductId(opts.productId);
+      setQuickViewProduct(null);
+      try {
+        const url = new URL(window.location.href);
+        url.search = '';
+        if (next !== 'home') url.searchParams.set('view', next);
+        if (next === 'shop' && opts?.category && opts.category !== 'All') {
+          url.searchParams.set('category', opts.category);
+        }
+        if (next === 'product' && opts?.productId) {
+          url.searchParams.set('product', opts.productId);
+        }
+        window.history.replaceState({}, '', url.toString());
+      } catch {
+        // ignore history error
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    []
+  );
+
+  // Startup connectivity check + public catalog fetch
+  useEffect(() => {
+    let active = true;
+    async function loadPublicCatalog() {
+      await testFirestoreConnection();
+      try {
+        const [prodSnap, catSnap, settingsSnap, revSnap, discSnap, mediaSnap] = await Promise.all([
+          getDocs(query(collection(db, 'products'), where('status', '==', 'active'), limit(100))),
+          getDocs(query(collection(db, 'categories'), where('visible', '==', true), limit(50))),
+          getDoc(doc(db, 'settings', 'storefront')),
+          getDocs(query(collection(db, 'reviews'), where('status', '==', 'approved'), limit(100))),
+          getDocs(query(collection(db, 'discounts'), where('active', '==', true), limit(40))),
+          getDocs(query(collection(db, 'media'), limit(120))),
+        ]);
+
+        if (!active) return;
+
+        if (!prodSnap.empty) {
+          const list = prodSnap.docs
+            .map((d) => d.data() as Product)
+            .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+          setProducts(list);
+          setDbSeeded(true);
+        }
+        if (!catSnap.empty) {
+          const cats = catSnap.docs
+            .map((d) => d.data() as Category)
+            .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+          setCategories(cats);
+        }
+        if (settingsSnap.exists()) {
+          setSettings({ ...SEED_SETTINGS, ...(settingsSnap.data() as Partial<StorefrontSettings>) });
+        }
+        if (!revSnap.empty) {
+          setReviews(revSnap.docs.map((d) => d.data() as CustomerReview));
+        }
+        if (!discSnap.empty) {
+          setDiscounts(discSnap.docs.map((d) => d.data() as DiscountCode));
+        }
+        if (!mediaSnap.empty) {
+          setMediaLibrary(mediaSnap.docs.map((d) => d.data() as MediaAsset));
+        }
+      } catch (err) {
+        console.warn('Using initial uploaded catalog while database initializes:', err);
+      } finally {
+        if (active) setLoadingCatalog(false);
+      }
+    }
+    loadPublicCatalog();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Auth listener
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, async (nextUser) => {
+      setUser(nextUser);
+      setAuthReady(true);
+
+      if (nextUser) {
+        try {
+          const profileRef = doc(db, 'users', nextUser.uid, 'private', 'profile');
+          const snap = await getDoc(profileRef);
+          if (snap.exists()) {
+            setUserProfile(snap.data() as UserProfile);
+          } else {
+            setUserProfile({
+              uid: nextUser.uid,
+              displayName: nextUser.displayName || '',
+              email: nextUser.email || '',
+              phone: '',
+              addresses: [],
+            });
+          }
+
+          // Load wishlist from Firestore
+          const wishSnap = await getDocs(query(collection(db, 'users', nextUser.uid, 'wishlist'), limit(100)));
+          if (!wishSnap.empty) {
+            const ids = wishSnap.docs.map((d) => d.id);
+            setWishlistIds((prev) => Array.from(new Set([...prev, ...ids])));
+          }
+
+          // Load own orders
+          const orderSnap = await getDocs(
+            query(collection(db, 'orders'), where('userId', '==', nextUser.uid), limit(50))
+          );
+          if (!orderSnap.empty) {
+            const fetched = orderSnap.docs
+              .map((d) => d.data() as OrderRecord)
+              .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+            setOrders(fetched);
+          }
+        } catch (err) {
+          console.warn('Profile/orders hydration notice:', err);
+        }
+      } else {
+        setUserProfile(null);
+      }
+    });
+    return () => unsub();
+  }, []);
+
+  const refreshAdminData = useCallback(async () => {
+    if (!isAdmin) return;
+    try {
+      const [prodSnap, catSnap, ordSnap, revSnap, discSnap, enqSnap, mediaSnap] = await Promise.all([
+        getDocs(query(collection(db, 'products'), limit(150))),
+        getDocs(query(collection(db, 'categories'), limit(60))),
+        getDocs(query(collection(db, 'orders'), limit(150))),
+        getDocs(query(collection(db, 'reviews'), limit(150))),
+        getDocs(query(collection(db, 'discounts'), limit(60))),
+        getDocs(query(collection(db, 'enquiries'), limit(100))),
+        getDocs(query(collection(db, 'media'), limit(200))),
+      ]);
+      if (!prodSnap.empty) {
+        setProducts(prodSnap.docs.map((d) => d.data() as Product).sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)));
+        setDbSeeded(true);
+      }
+      if (!catSnap.empty) {
+        setCategories(catSnap.docs.map((d) => d.data() as Category).sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)));
+      }
+      setOrders(ordSnap.docs.map((d) => d.data() as OrderRecord).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || '')));
+      setReviews(revSnap.docs.map((d) => d.data() as CustomerReview));
+      setDiscounts(discSnap.docs.map((d) => d.data() as DiscountCode));
+      setEnquiries(enqSnap.docs.map((d) => d.data() as CustomerEnquiry).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || '')));
+      if (!mediaSnap.empty) {
+        setMediaLibrary(mediaSnap.docs.map((d) => d.data() as MediaAsset));
+      }
+    } catch (err) {
+      handleFirestoreError(err, OperationType.LIST, 'admin_dashboard');
+    }
+  }, [isAdmin]);
+
+  useEffect(() => {
+    if (authReady && isAdmin && view === 'admin') {
+      refreshAdminData().catch((err) => notify(String(err), 'error'));
+    }
+  }, [authReady, isAdmin, view, refreshAdminData, notify]);
+
+  const signInWithGoogle = useCallback(async () => {
+    try {
+      await signInWithPopup(auth, googleProvider);
+      notify('Signed in successfully.', 'success');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Sign-in could not be completed.';
+      notify(msg, 'error');
+    }
+  }, [notify]);
+
+  const signOutUser = useCallback(async () => {
+    await firebaseSignOut(auth);
+    notify('You have been signed out.', 'info');
+  }, [notify]);
+
+  const saveUserProfile = useCallback(
+    async (profile: Omit<UserProfile, 'uid'>) => {
+      if (!user) throw new Error('Please sign in first.');
+      const path = `users/${user.uid}/private/profile`;
+      try {
+        const next: UserProfile = { uid: user.uid, ...profile };
+        await setDoc(doc(db, 'users', user.uid, 'private', 'profile'), {
+          ...next,
+          updatedAt: serverTimestamp(),
+        });
+        setUserProfile(next);
+        notify('Profile saved.', 'success');
+      } catch (err) {
+        handleFirestoreError(err, OperationType.WRITE, path);
+      }
+    },
+    [user, notify]
+  );
+
+  // Cart actions
+  const addToCart = useCallback(
+    (product: Product, size: string, color?: string, qty = 1) => {
+      const chosenSize = size || product.sizes[0] || 'Standard';
+      const chosenColor = color || product.colors[0] || '';
+      setCart((prev) => {
+        const idx = prev.findIndex((i) => i.productId === product.id && i.size === chosenSize);
+        if (idx >= 0) {
+          const next = [...prev];
+          next[idx] = { ...next[idx], quantity: Math.min(20, next[idx].quantity + qty) };
+          return next;
+        }
+        return [
+          ...prev,
+          {
+            productId: product.id,
+            sku: product.sku,
+            name: product.name,
+            image: product.primaryImage,
+            size: chosenSize,
+            color: chosenColor,
+            unitPrice: product.sellingPrice,
+            quantity: qty,
+          },
+        ];
+      });
+      notify(`Added "${product.name}" to your bag.`, 'success');
+    },
+    [notify]
+  );
+
+  const updateCartQty = useCallback((productId: string, size: string, qty: number) => {
+    if (qty <= 0) {
+      setCart((prev) => prev.filter((i) => !(i.productId === productId && i.size === size)));
+      return;
+    }
+    setCart((prev) =>
+      prev.map((i) =>
+        i.productId === productId && i.size === size ? { ...i, quantity: Math.min(20, qty) } : i
+      )
+    );
+  }, []);
+
+  const removeFromCart = useCallback((productId: string, size: string) => {
+    setCart((prev) => prev.filter((i) => !(i.productId === productId && i.size === size)));
+  }, []);
+
+  const clearCart = useCallback(() => setCart([]), []);
+
+  const isWishlisted = useCallback((productId: string) => wishlistIds.includes(productId), [wishlistIds]);
+
+  const toggleWishlist = useCallback(
+    async (productId: string) => {
+      const exists = wishlistIds.includes(productId);
+      setWishlistIds((prev) => (exists ? prev.filter((id) => id !== productId) : [...prev, productId]));
+      notify(exists ? 'Removed from wishlist.' : 'Saved to wishlist.', 'info');
+      if (user) {
+        const ref = doc(db, 'users', user.uid, 'wishlist', productId);
+        try {
+          if (exists) {
+            await deleteDoc(ref);
+          } else {
+            await setDoc(ref, { productId, savedAt: new Date().toISOString() });
+          }
+        } catch (err) {
+          handleFirestoreError(err, exists ? OperationType.DELETE : OperationType.WRITE, `users/${user.uid}/wishlist/${productId}`);
+        }
+      }
+    },
+    [wishlistIds, user, notify]
+  );
+
+  // Order creation
+  const placeOrder = useCallback(
+    async (orderInput: Omit<OrderRecord, 'createdAt' | 'userId'>): Promise<OrderRecord> => {
+      const record: OrderRecord = {
+        ...orderInput,
+        userId: user?.uid || 'guest',
+        createdAt: new Date().toISOString(),
+      };
+
+      if (user?.emailVerified) {
+        try {
+          await setDoc(doc(db, 'orders', record.id), {
+            ...record,
+            updatedAt: new Date().toISOString(),
+          });
+        } catch (err) {
+          handleFirestoreError(err, OperationType.CREATE, `orders/${record.id}`);
+        }
+      }
+
+      setOrders((prev) => {
+        const next = [record, ...prev.filter((o) => o.id !== record.id)];
+        try {
+          window.localStorage.setItem(LOCAL_ORDERS_KEY, JSON.stringify(next.slice(0, 30)));
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+      clearCart();
+      return record;
+    },
+    [user, clearCart]
+  );
+
+  const requestOrderReturn = useCallback(
+    async (orderId: string, reason: string) => {
+      const existing = orders.find((o) => o.id === orderId);
+      if (!existing) return;
+      const updated = { ...existing, orderStatus: 'return_requested' as const, returnReason: reason };
+      if (user?.emailVerified) {
+        try {
+          await setDoc(
+            doc(db, 'orders', orderId),
+            { orderStatus: 'return_requested', returnReason: reason, updatedAt: new Date().toISOString() },
+            { merge: true }
+          );
+        } catch (err) {
+          handleFirestoreError(err, OperationType.UPDATE, `orders/${orderId}`);
+        }
+      }
+      setOrders((prev) => prev.map((o) => (o.id === orderId ? updated : o)));
+      notify('Return/exchange request submitted.', 'success');
+    },
+    [orders, user, notify]
+  );
+
+  // Reviews
+  const submitReview = useCallback(
+    async (input: { productId: string; rating: number; comment: string; customerName: string }) => {
+      if (!user || !user.emailVerified) {
+        throw new Error('Please sign in with Google to submit a verified customer review.');
+      }
+      const id = `rev-${Date.now()}`;
+      const review: CustomerReview = {
+        id,
+        productId: input.productId,
+        userId: user.uid,
+        customerName: input.customerName.trim().slice(0, 80),
+        rating: Math.max(1, Math.min(5, Math.round(input.rating))),
+        comment: input.comment.trim().slice(0, 1000),
+        status: 'pending',
+        createdAt: new Date().toISOString(),
+      };
+      try {
+        await setDoc(doc(db, 'reviews', id), review);
+        setReviews((prev) => [review, ...prev]);
+        notify('Thank you! Your review has been submitted for approval.', 'success');
+      } catch (err) {
+        handleFirestoreError(err, OperationType.CREATE, `reviews/${id}`);
+      }
+    },
+    [user, notify]
+  );
+
+  // Enquiries
+  const submitEnquiry = useCallback(
+    async (input: { name: string; phone: string; email: string; subject: string; message: string }) => {
+      const id = `enq-${Date.now()}`;
+      const record: CustomerEnquiry = {
+        id,
+        name: input.name.trim().slice(0, 120),
+        phone: input.phone.trim().slice(0, 24),
+        email: input.email.trim().slice(0, 140),
+        subject: input.subject.trim().slice(0, 160),
+        message: input.message.trim().slice(0, 2000),
+        status: 'new',
+        createdAt: new Date().toISOString(),
+      };
+      try {
+        await setDoc(doc(db, 'enquiries', id), record);
+        setEnquiries((prev) => [record, ...prev]);
+        notify('Your message has been received. We will respond shortly.', 'success');
+      } catch (err) {
+        handleFirestoreError(err, OperationType.CREATE, `enquiries/${id}`);
+      }
+    },
+    [notify]
+  );
+
+  // Admin mutations
+  const saveProduct = useCallback(
+    async (product: Product) => {
+      const cleaned: Product = {
+        ...product,
+        updatedAt: new Date().toISOString(),
+        primaryImage: product.primaryImage || product.images[0] || '',
+      };
+      setProducts((prev) => {
+        const exists = prev.some((p) => p.id === cleaned.id);
+        return exists
+          ? prev.map((p) => (p.id === cleaned.id ? cleaned : p))
+          : [cleaned, ...prev];
+      });
+      if (isAdmin) {
+        try {
+          await setDoc(doc(db, 'products', cleaned.id), cleaned);
+        } catch (err) {
+          handleFirestoreError(err, OperationType.WRITE, `products/${cleaned.id}`);
+        }
+      }
+      notify(`Saved "${cleaned.name}".`, 'success');
+    },
+    [isAdmin, notify]
+  );
+
+  const deleteProduct = useCallback(
+    async (productId: string) => {
+      setProducts((prev) => prev.filter((p) => p.id !== productId));
+      if (isAdmin) {
+        try {
+          await deleteDoc(doc(db, 'products', productId));
+        } catch (err) {
+          handleFirestoreError(err, OperationType.DELETE, `products/${productId}`);
+        }
+      }
+      notify('Product removed.', 'info');
+    },
+    [isAdmin, notify]
+  );
+
+  const saveCategory = useCallback(
+    async (category: Category) => {
+      setCategories((prev) => {
+        const exists = prev.some((c) => c.id === category.id);
+        const next = exists ? prev.map((c) => (c.id === category.id ? category : c)) : [...prev, category];
+        return next.sort((a, b) => a.sortOrder - b.sortOrder);
+      });
+      if (isAdmin) {
+        try {
+          await setDoc(doc(db, 'categories', category.id), category);
+        } catch (err) {
+          handleFirestoreError(err, OperationType.WRITE, `categories/${category.id}`);
+        }
+      }
+      notify(`Saved category "${category.name}".`, 'success');
+    },
+    [isAdmin, notify]
+  );
+
+  const deleteCategory = useCallback(
+    async (categoryId: string) => {
+      setCategories((prev) => prev.filter((c) => c.id !== categoryId));
+      if (isAdmin) {
+        try {
+          await deleteDoc(doc(db, 'categories', categoryId));
+        } catch (err) {
+          handleFirestoreError(err, OperationType.DELETE, `categories/${categoryId}`);
+        }
+      }
+      notify('Category deleted.', 'info');
+    },
+    [isAdmin, notify]
+  );
+
+  const saveSettings = useCallback(
+    async (next: StorefrontSettings) => {
+      setSettings(next);
+      if (isAdmin) {
+        try {
+          await setDoc(doc(db, 'settings', 'storefront'), {
+            ...next,
+            updatedAt: new Date().toISOString(),
+          });
+        } catch (err) {
+          handleFirestoreError(err, OperationType.WRITE, 'settings/storefront');
+        }
+      }
+      notify('Website settings updated.', 'success');
+    },
+    [isAdmin, notify]
+  );
+
+  const updateOrderStatus = useCallback(
+    async (orderId: string, patch: Partial<OrderRecord>) => {
+      const existing = orders.find((o) => o.id === orderId);
+      if (!existing) return;
+      const merged = { ...existing, ...patch };
+      setOrders((prev) => prev.map((o) => (o.id === orderId ? merged : o)));
+      if (isAdmin) {
+        try {
+          await setDoc(doc(db, 'orders', orderId), merged);
+        } catch (err) {
+          handleFirestoreError(err, OperationType.UPDATE, `orders/${orderId}`);
+        }
+      }
+      notify('Order updated.', 'success');
+    },
+    [orders, isAdmin, notify]
+  );
+
+  const saveReviewStatus = useCallback(
+    async (reviewId: string, status: CustomerReview['status']) => {
+      const existing = reviews.find((r) => r.id === reviewId);
+      if (!existing) return;
+      const merged = { ...existing, status };
+      setReviews((prev) => prev.map((r) => (r.id === reviewId ? merged : r)));
+      if (isAdmin) {
+        try {
+          await setDoc(doc(db, 'reviews', reviewId), merged);
+        } catch (err) {
+          handleFirestoreError(err, OperationType.UPDATE, `reviews/${reviewId}`);
+        }
+      }
+      notify(`Review marked ${status}.`, 'success');
+    },
+    [reviews, isAdmin, notify]
+  );
+
+  const deleteReview = useCallback(
+    async (reviewId: string) => {
+      setReviews((prev) => prev.filter((r) => r.id !== reviewId));
+      if (isAdmin) {
+        try {
+          await deleteDoc(doc(db, 'reviews', reviewId));
+        } catch (err) {
+          handleFirestoreError(err, OperationType.DELETE, `reviews/${reviewId}`);
+        }
+      }
+      notify('Review deleted.', 'info');
+    },
+    [isAdmin, notify]
+  );
+
+  const saveDiscount = useCallback(
+    async (discount: DiscountCode) => {
+      const normalized = { ...discount, code: discount.code.trim().toUpperCase() };
+      setDiscounts((prev) => {
+        const exists = prev.some((d) => d.id === normalized.id);
+        return exists ? prev.map((d) => (d.id === normalized.id ? normalized : d)) : [...prev, normalized];
+      });
+      if (isAdmin) {
+        try {
+          await setDoc(doc(db, 'discounts', normalized.id), normalized);
+        } catch (err) {
+          handleFirestoreError(err, OperationType.WRITE, `discounts/${normalized.id}`);
+        }
+      }
+      notify(`Discount code "${normalized.code}" saved.`, 'success');
+    },
+    [isAdmin, notify]
+  );
+
+  const deleteDiscount = useCallback(
+    async (discountId: string) => {
+      setDiscounts((prev) => prev.filter((d) => d.id !== discountId));
+      if (isAdmin) {
+        try {
+          await deleteDoc(doc(db, 'discounts', discountId));
+        } catch (err) {
+          handleFirestoreError(err, OperationType.DELETE, `discounts/${discountId}`);
+        }
+      }
+      notify('Discount removed.', 'info');
+    },
+    [isAdmin, notify]
+  );
+
+  const updateEnquiryStatus = useCallback(
+    async (enquiryId: string, status: CustomerEnquiry['status']) => {
+      const existing = enquiries.find((e) => e.id === enquiryId);
+      if (!existing) return;
+      const merged = { ...existing, status };
+      setEnquiries((prev) => prev.map((e) => (e.id === enquiryId ? merged : e)));
+      if (isAdmin) {
+        try {
+          await setDoc(doc(db, 'enquiries', enquiryId), merged);
+        } catch (err) {
+          handleFirestoreError(err, OperationType.UPDATE, `enquiries/${enquiryId}`);
+        }
+      }
+      notify(`Enquiry marked ${status}.`, 'success');
+    },
+    [enquiries, isAdmin, notify]
+  );
+
+  const addMediaAsset = useCallback(
+    async (asset: MediaAsset) => {
+      setMediaLibrary((prev) => [asset, ...prev]);
+      if (isAdmin) {
+        try {
+          await setDoc(doc(db, 'media', asset.id), asset);
+        } catch (err) {
+          handleFirestoreError(err, OperationType.CREATE, `media/${asset.id}`);
+        }
+      }
+    },
+    [isAdmin]
+  );
+
+  const deleteMediaAsset = useCallback(
+    async (assetId: string) => {
+      setMediaLibrary((prev) => prev.filter((m) => m.id !== assetId));
+      if (isAdmin) {
+        try {
+          await deleteDoc(doc(db, 'media', assetId));
+        } catch (err) {
+          handleFirestoreError(err, OperationType.DELETE, `media/${assetId}`);
+        }
+      }
+      notify('Media item removed.', 'info');
+    },
+    [isAdmin, notify]
+  );
+
+  const seedDatabaseToFirestore = useCallback(async () => {
+    if (!isAdmin) {
+      notify('Please sign in with the authorized admin account first.', 'error');
+      return;
+    }
+    try {
+      const batch = writeBatch(db);
+      for (const p of SEED_PRODUCTS) {
+        batch.set(doc(db, 'products', p.id), { ...p, updatedAt: new Date().toISOString() });
+      }
+      for (const c of SEED_CATEGORIES) {
+        batch.set(doc(db, 'categories', c.id), c);
+      }
+      batch.set(doc(db, 'settings', 'storefront'), {
+        ...SEED_SETTINGS,
+        updatedAt: new Date().toISOString(),
+      });
+      await batch.commit();
+      setDbSeeded(true);
+      notify('Catalog and settings synced to Firestore.', 'success');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, 'seed_catalog');
+    }
+  }, [isAdmin, notify]);
+
+  const activeProduct = useMemo(
+    () => products.find((p) => p.id === activeProductId) || null,
+    [products, activeProductId]
+  );
+
+  const cartCount = useMemo(() => cart.reduce((sum, i) => sum + i.quantity, 0), [cart]);
+  const cartSubtotal = useMemo(() => cart.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0), [cart]);
+
+  const value: StoreContextValue = {
+    view,
+    navigate,
+    selectedCategory,
+    setSelectedCategory,
+    searchQuery,
+    setSearchQuery,
+    activeProductId,
+    activeProduct,
+    quickViewProduct,
+    setQuickViewProduct,
+    drawerOpen,
+    setDrawerOpen,
+    searchOpen,
+    setSearchOpen,
+    products,
+    categories,
+    settings,
+    reviews,
+    discounts,
+    mediaLibrary,
+    orders,
+    enquiries,
+    dbSeeded,
+    loadingCatalog,
+    user,
+    authReady,
+    isAdmin,
+    userProfile,
+    signInWithGoogle,
+    signOutUser,
+    saveUserProfile,
+    cart,
+    cartCount,
+    cartSubtotal,
+    addToCart,
+    updateCartQty,
+    removeFromCart,
+    clearCart,
+    wishlistIds,
+    toggleWishlist,
+    isWishlisted,
+    placeOrder,
+    requestOrderReturn,
+    submitReview,
+    submitEnquiry,
+    saveProduct,
+    deleteProduct,
+    saveCategory,
+    deleteCategory,
+    saveSettings,
+    updateOrderStatus,
+    saveReviewStatus,
+    deleteReview,
+    saveDiscount,
+    deleteDiscount,
+    updateEnquiryStatus,
+    addMediaAsset,
+    deleteMediaAsset,
+    seedDatabaseToFirestore,
+    refreshAdminData,
+    toast,
+    notify,
+    dismissToast,
+  };
+
+  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
+}
+
+export function useStore(): StoreContextValue {
+  const ctx = useContext(StoreContext);
+  if (!ctx) throw new Error('useStore must be used inside StoreProvider');
+  return ctx;
+}
