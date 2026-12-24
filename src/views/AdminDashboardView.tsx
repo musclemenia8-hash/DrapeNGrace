@@ -117,11 +117,15 @@ export function AdminDashboardView() {
   const [videoUrlInput, setVideoUrlInput] = useState('');
   const [uploading, setUploading] = useState(false);
   const [confirmCleanup, setConfirmCleanup] = useState(false);
-  const [paymentStatus, setPaymentStatus] = useState<{ westroReady: boolean } | null>(null);
+  const [paymentStatus, setPaymentStatus] = useState<{ deliveryCharge: number } | null>(null);
   const nonAllowedCount = useMemo(
     () =>
       products.filter(
-        (p) => !ALLOWED_PRODUCT_IDS.has(p.id) && !ALLOWED_SAREE_IDS.has(p.id) && !p.id.startsWith('saree-')
+        (p) =>
+          !ALLOWED_PRODUCT_IDS.has(p.id) &&
+          !ALLOWED_SAREE_IDS.has(p.id) &&
+          !p.id.startsWith('saree-') &&
+          !p.id.startsWith('custom-')
       ).length,
     [products]
   );
@@ -134,7 +138,7 @@ export function AdminDashboardView() {
   useEffect(() => {
     fetch('/api/payments/status')
       .then((r) => r.json())
-      .then((d) => setPaymentStatus(d))
+      .then((d) => setPaymentStatus({ deliveryCharge: Number(d?.deliveryCharge ?? 100) }))
       .catch(() => null);
   }, []);
 
@@ -272,6 +276,23 @@ export function AdminDashboardView() {
       });
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Hero upload failed.', 'error');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleOwnerIntroUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const url = await uploadMediaFile(file, 'image');
+      const updated = { ...draftSettings, ownerIntroImageUrl: url };
+      setDraftSettings(updated);
+      await saveSettings(updated);
+      notify('Owner hero introduction photograph updated.', 'success');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Owner photo upload failed.', 'error');
     } finally {
       setUploading(false);
     }
@@ -557,7 +578,22 @@ export function AdminDashboardView() {
                       <input required type="number" min={0} value={editingProduct.sellingPrice} onChange={(e) => setEditingProduct({ ...editingProduct, sellingPrice: Number(e.target.value), isDemoPrice: false })} placeholder="Selling Price (0 = Pending)" className="h-10 px-3 rounded-xl bg-[#F3E8D5] border border-[#C9B393] text-sm tabular-nums" />
                       <input type="number" min={0} value={editingProduct.originalPrice ?? ''} onChange={(e) => setEditingProduct({ ...editingProduct, originalPrice: e.target.value ? Number(e.target.value) : null })} placeholder="MRP (optional)" className="h-10 px-3 rounded-xl bg-[#F3E8D5] border border-[#C9B393] text-sm tabular-nums" />
                       <input type="number" min={0} value={editingProduct.stock} onChange={(e) => setEditingProduct({ ...editingProduct, stock: Number(e.target.value) })} placeholder="Total Stock" className="h-10 px-3 rounded-xl bg-[#F3E8D5] border border-[#C9B393] text-sm tabular-nums" />
-                      <select value={editingProduct.category} onChange={(e) => setEditingProduct({ ...editingProduct, category: e.target.value })} className="h-10 px-3 rounded-xl bg-[#F3E8D5] border border-[#C9B393] text-sm">
+                      <select
+                        value={editingProduct.category}
+                        onChange={(e) => {
+                          const nextCat = e.target.value;
+                          const isCustomCat = nextCat.toUpperCase() === 'CUSTOMIZED PRODUCTS';
+                          setEditingProduct({
+                            ...editingProduct,
+                            category: nextCat,
+                            sellingPrice: isCustomCat && editingProduct.sellingPrice <= 0 ? 2100 : editingProduct.sellingPrice,
+                          });
+                          if (isCustomCat && !editingSizesText.trim()) {
+                            setEditingSizesText('Free Size');
+                          }
+                        }}
+                        className="h-10 px-3 rounded-xl bg-[#F3E8D5] border border-[#C9B393] text-sm"
+                      >
                         {categories
                           .filter((c) => c.slug !== 'All')
                           .map((c) => (
@@ -844,16 +880,24 @@ export function AdminDashboardView() {
             {/* 9. PAYMENTS */}
             {tab === 'payments' && (
               <div className="rounded-3xl bg-[#FAF4EA] border border-[#D8C5A7] p-6 space-y-4">
-                <h2 className="font-serif text-2xl font-semibold">WESTRO Payment Status</h2>
-                <p className="text-sm text-[#543C34]">
-                  WESTRO is the sole enabled prepaid payment method across the storefront. Connect server environment variables (`WESTRO_MERCHANT_ID`, `WESTRO_API_KEY`) to activate live automated confirmations.
+                <h2 className="font-serif text-2xl font-semibold">Prepaid Order Booking (WhatsApp)</h2>
+                <p className="text-sm text-[#543C34] leading-relaxed">
+                  Orders are booked directly through WhatsApp as <strong>Prepaid Orders</strong> with a fixed{' '}
+                  <strong>₹{paymentStatus?.deliveryCharge ?? 100} delivery charge</strong> added once per order. Payment instructions are shared directly with customers on WhatsApp after they send their booking message.
                 </p>
-                <div className="max-w-sm p-4 rounded-2xl bg-gradient-to-r from-[#FFEBDD] to-[#FFD8BE] border border-[#DFAA8A]">
-                  <p className="font-bold text-[#2A1813]">WESTRO Gateway</p>
-                  <p className="text-[#5A3427] mt-0.5 text-sm">
-                    {paymentStatus?.westroReady ? 'Configured on server' : 'Not connected yet'}
+                <div className="max-w-md p-4 rounded-2xl bg-gradient-to-r from-[#FBECEF] to-[#EED4D7] border border-[#D7AEB5] space-y-1">
+                  <p className="font-bold text-[#1D0F0C]">Configured Business WhatsApp</p>
+                  <p className="text-[#3C2324] text-sm tabular-nums">
+                    {settings.whatsappNumber || 'Not configured yet — update in Website Settings'}
                   </p>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setTab('settings')}
+                  className="px-5 h-10 rounded-full bg-[#3A2223] text-[#FBECEF] text-sm font-semibold cursor-pointer hover:bg-[#2A1617]"
+                >
+                  Edit WhatsApp Number in Website Settings
+                </button>
               </div>
             )}
 
@@ -967,6 +1011,49 @@ export function AdminDashboardView() {
                 <div className="rounded-2xl bg-[#E8DCC7] border border-[#BFA886] p-4 text-sm text-[#49352F]">
                   Upload your <strong>3 promotional hero videos</strong> below (Video 1, Video 2, Video 3). Sharp poster images load immediately on slow internet while videos load progressively.
                 </div>
+
+                {/* Owner 6-Second Hero Introduction Photo Slot */}
+                <div className="rounded-3xl bg-[#F7EAEA] border border-[#CE9FA1] p-6 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-serif text-2xl font-semibold text-[#2A1617]">
+                        Owner Introduction Photograph (6-Second Hero Cycle)
+                      </h3>
+                      <p className="text-xs sm:text-sm text-[#5F3A3A] mt-0.5">
+                        Your authentic widescreen owner introduction portrait plays cinematically for 6 seconds before the hero promotional video begins.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <label className="px-4 py-2 rounded-full bg-[#3A2223] text-[#FBECEF] text-xs font-semibold cursor-pointer">
+                        {draftSettings.ownerIntroImageUrl ? 'Replace Photo' : 'Upload Owner Photo'}
+                        <input type="file" accept="image/*" className="hidden" onChange={handleOwnerIntroUpload} />
+                      </label>
+                      {draftSettings.ownerIntroImageUrl && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const updated = { ...draftSettings, ownerIntroImageUrl: '' };
+                            setDraftSettings(updated);
+                            await saveSettings(updated);
+                          }}
+                          className="px-4 py-2 rounded-full border border-[#5F3A3A] text-[#2A1617] text-xs font-semibold cursor-pointer"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  {draftSettings.ownerIntroImageUrl && (
+                    <div className="w-36 aspect-[3/4] rounded-2xl overflow-hidden bg-[#FAF4EA] border border-[#CE9FA1]">
+                      <img
+                        src={draftSettings.ownerIntroImageUrl}
+                        alt="Owner intro preview"
+                        className="w-full h-full object-contain object-bottom"
+                      />
+                    </div>
+                  )}
+                </div>
+
                 {draftSettings.heroSlides.slice(0, 3).map((slide, idx) => (
                   <div key={slide.id} className="rounded-3xl bg-[#FAF4EA] border border-[#D8C5A7] p-6 space-y-4">
                     <h3 className="font-serif text-2xl font-semibold">Hero Slide {idx + 1}</h3>

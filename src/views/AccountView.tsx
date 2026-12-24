@@ -41,7 +41,7 @@ export function AccountView() {
 
   if (!user) {
     return (
-      <div className="w-full bg-[#F3E8D5] min-h-[65vh] flex items-center justify-center px-5 py-16">
+      <div className="w-full bg-transparent min-h-[65vh] flex items-center justify-center px-5 py-16">
         <div className="max-w-md w-full rounded-3xl bg-[#FAF4EA] border border-[#D8C5A7] p-9 text-center space-y-5">
           <UserIcon className="w-12 h-12 text-[#967268] mx-auto" strokeWidth={1.5} />
           <h1 className="font-serif text-3xl font-semibold text-[#49352F]">Customer Account</h1>
@@ -106,7 +106,7 @@ export function AccountView() {
   };
 
   return (
-    <div className="w-full bg-[#F3E8D5] py-10 sm:py-14">
+    <div className="w-full bg-transparent py-10 sm:py-14">
       <div className="max-w-5xl mx-auto px-4 sm:px-8 space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#D8C5A7] pb-6">
           <div>

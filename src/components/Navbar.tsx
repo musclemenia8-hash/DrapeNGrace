@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useRef } from 'react';
 import { Heart, Menu, Search, ShoppingBag, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { formatINR } from '../lib/format';
+import { getLogoFallbackUrl, getLogoWebpUrl, getXsJpgUrl, getXsUrl, handleImageFallback } from '../lib/imageUrl';
 
 export function Navbar() {
   const {
@@ -44,34 +45,40 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-30 w-full bg-[#D8C5A7] border-b border-[#C5B08F]">
-      <div className="max-w-7xl mx-auto px-2 sm:px-6 h-[78px] sm:h-[90px] flex items-center justify-between gap-1 sm:gap-4">
+    <header className="sticky top-0 z-30 w-full dusty-rose-bar-gloss border-b border-[#C89699]">
+      <div className="relative overflow-hidden">
+        <div aria-hidden="true" className="navbar-luxury-shine pointer-events-none" />
+        <div className="relative z-10 max-w-7xl mx-auto px-2 sm:px-6 h-[78px] sm:h-[90px] flex items-center justify-between gap-1 sm:gap-4">
         {/* Left: Hamburger + Prominent Original Logo + Full Brand Name */}
         <div className="flex items-center gap-1 sm:gap-3 shrink-0">
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
             aria-label="Open navigation menu"
-            className="w-8 h-8 min-[380px]:w-9 min-[380px]:h-9 sm:w-11 sm:h-11 flex items-center justify-center rounded-full text-[#2E1E19] hover:bg-[#2E1E19]/10 transition-colors cursor-pointer shrink-0"
+            className="w-8 h-8 min-[380px]:w-9 min-[380px]:h-9 sm:w-11 sm:h-11 flex items-center justify-center rounded-full text-[#1E100E] hover:bg-[#2C1819]/12 transition-colors cursor-pointer shrink-0"
           >
-            <Menu className="w-5 h-5 sm:w-6 sm:h-6" strokeWidth={2} />
+            <Menu className="w-5 h-5 sm:w-6 sm:h-6" strokeWidth={2.15} />
           </button>
 
           <button
             type="button"
             onClick={() => navigate('home')}
-            className="flex items-center gap-2 sm:gap-4 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2E1E19] rounded-xl py-1 pr-0.5 shrink-0"
+            className="flex items-center gap-2 sm:gap-4 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2C1819] rounded-xl py-1 pr-0.5 shrink-0"
           >
-            <div className="w-11 h-11 min-[380px]:w-12 min-[380px]:h-12 sm:w-16 sm:h-16 rounded-full bg-[#FAF4EA] border border-[#B0926B] p-0.5 flex items-center justify-center shrink-0 shadow-[0_3px_12px_rgba(46,30,25,0.18)] overflow-hidden">
-              <img
-                src={settings.logoUrl}
-                alt="DRAPE N GRACE logo"
-                decoding="async"
-                fetchPriority="high"
-                className="w-full h-full rounded-full object-contain"
-              />
+            <div className="w-11 h-11 min-[380px]:w-12 min-[380px]:h-12 sm:w-16 sm:h-16 rounded-full bg-[#FCF6F6] border border-[#CE9FA1] p-0.5 flex items-center justify-center shrink-0 shadow-[0_3px_12px_rgba(74,43,44,0.18)] overflow-hidden">
+              <picture className="w-full h-full block">
+                <source type="image/webp" srcSet={getLogoWebpUrl(settings.logoUrl)} />
+                <img
+                  src={getLogoFallbackUrl(settings.logoUrl)}
+                  alt="DRAPE N GRACE logo"
+                  decoding="async"
+                  fetchPriority="high"
+                  onError={handleImageFallback(settings.logoUrl, 'thumb')}
+                  className="w-full h-full rounded-full object-contain"
+                />
+              </picture>
             </div>
-            <span className="font-serif text-[15px] min-[360px]:text-[16.5px] min-[390px]:text-[19px] sm:text-[25px] font-bold tracking-[0.03em] min-[390px]:tracking-[0.05em] sm:tracking-[0.09em] text-[#2E1E19] whitespace-nowrap leading-none">
+            <span className="font-serif text-[16px] min-[360px]:text-[17.5px] min-[390px]:text-[20.5px] sm:text-[27px] font-bold tracking-[0.03em] min-[390px]:tracking-[0.05em] sm:tracking-[0.09em] text-[#1D0F0D] whitespace-nowrap leading-none">
               {settings.brandName}
             </span>
           </button>
@@ -83,20 +90,20 @@ export function Navbar() {
             type="button"
             onClick={() => setSearchOpen(!searchOpen)}
             aria-label="Search products"
-            className="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center rounded-full text-[#2E1E19] hover:bg-[#2E1E19]/10 transition-colors cursor-pointer"
+            className="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center rounded-full text-[#1E100E] hover:bg-[#2C1819]/12 transition-colors cursor-pointer"
           >
-            {searchOpen ? <X className="w-5 h-5" strokeWidth={2} /> : <Search className="w-5 h-5" strokeWidth={2} />}
+            {searchOpen ? <X className="w-5 h-5" strokeWidth={2.15} /> : <Search className="w-5 h-5" strokeWidth={2.15} />}
           </button>
 
           <button
             type="button"
             onClick={() => navigate('wishlist')}
             aria-label={`Wishlist (${wishlistIds.length} items)`}
-            className="relative w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center rounded-full text-[#2E1E19] hover:bg-[#2E1E19]/10 transition-colors cursor-pointer"
+            className="relative w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center rounded-full text-[#1E100E] hover:bg-[#2C1819]/12 transition-colors cursor-pointer"
           >
-            <Heart className="w-5 h-5" strokeWidth={2} />
+            <Heart className="w-5 h-5" strokeWidth={2.15} />
             {wishlistIds.length > 0 && (
-              <span className="absolute top-1 right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#5F3A3A] text-[#FFF7EC] text-[10.5px] font-bold flex items-center justify-center tabular-nums">
+              <span className="absolute top-1 right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#2C1819] text-[#FCF4F4] text-[11px] font-bold flex items-center justify-center tabular-nums">
                 {wishlistIds.length}
               </span>
             )}
@@ -106,15 +113,16 @@ export function Navbar() {
             type="button"
             onClick={() => navigate('cart')}
             aria-label={`Shopping cart (${cartCount} items)`}
-            className="relative w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center rounded-full text-[#2E1E19] hover:bg-[#2E1E19]/10 transition-colors cursor-pointer"
+            className="relative w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center rounded-full text-[#1E100E] hover:bg-[#2C1819]/12 transition-colors cursor-pointer"
           >
-            <ShoppingBag className="w-5 h-5" strokeWidth={2} />
+            <ShoppingBag className="w-5 h-5" strokeWidth={2.15} />
             {cartCount > 0 && (
-              <span className="absolute top-1 right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#5F3A3A] text-[#FFF7EC] text-[10.5px] font-bold flex items-center justify-center tabular-nums">
+              <span className="absolute top-1 right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#2C1819] text-[#FCF4F4] text-[11px] font-bold flex items-center justify-center tabular-nums">
                 {cartCount}
               </span>
             )}
           </button>
+        </div>
         </div>
       </div>
 
@@ -159,15 +167,21 @@ export function Navbar() {
                       }}
                       className="flex items-center gap-3 p-2 rounded-xl hover:bg-[#E8DCC7]/60 text-left transition-colors cursor-pointer"
                     >
-                      <img
-                        src={item.primaryImage}
-                        alt={item.name}
-                        className="w-12 h-14 rounded-lg object-cover bg-[#E8DCC7] shrink-0"
-                      />
+                      <picture className="w-12 h-14 rounded-lg overflow-hidden bg-[#F7EAEA] shrink-0 block">
+                        <source type="image/webp" srcSet={getXsUrl(item.primaryImage)} />
+                        <img
+                          src={getXsJpgUrl(item.primaryImage)}
+                          alt={item.imageAlt || item.name}
+                          loading="lazy"
+                          decoding="async"
+                          onError={handleImageFallback(item.primaryImage, 'xs')}
+                          className="w-full h-full object-cover object-top"
+                        />
+                      </picture>
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-[#49352F] truncate">{item.name}</p>
                         <p className="text-xs text-[#6B524A] tabular-nums">
-                          {item.sku} · {formatINR(item.sellingPrice)}
+                          {item.sku} · {item.pricePending || item.sellingPrice <= 0 ? 'Price Pending' : formatINR(item.sellingPrice)}
                         </p>
                       </div>
                     </button>

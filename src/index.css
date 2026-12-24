@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --color-cream: #f3e8d5;
-  --color-cream-soft: #faf4ea;
+  --color-cream: #ece0cb;
+  --color-cream-soft: #f6efe2;
   --color-cream-dark: #d8c5a7;
   --color-champagne: #e8dcc7;
   --color-beige-rose: #b8988e;
@@ -11,11 +11,15 @@
   --color-shining-peach-light: #ffebdd;
   --color-shining-peach: #ffd8be;
   --color-shining-peach-deep: #f7ba99;
-  --color-dark-rose: #5f3a3a;
-  --color-dark-rose-deep: #4a2b2c;
-  --color-dark-rose-soft: #75494a;
-  --color-chocolate: #2e1e19;
-  --color-chocolate-muted: #543c34;
+  --color-dusty-rose: #e8c5c9;
+  --color-dusty-rose-light: #f4dfe1;
+  --color-dusty-rose-highlight: #fbecef;
+  --color-dusty-rose-shadow: #d7aeb5;
+  --color-dark-rose: #482728;
+  --color-dark-rose-deep: #341b1c;
+  --color-dark-rose-soft: #5f3637;
+  --color-chocolate: #1f120e;
+  --color-chocolate-muted: #3c2722;
   --color-emerald-brand: #0e3b20;
   --font-serif: "Cormorant Garamond", Georgia, serif;
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
@@ -24,8 +28,8 @@
 @layer base {
   html {
     scroll-behavior: smooth;
-    background-color: #f3e8d5;
-    color: #2e1e19;
+    background-color: #ece0cb;
+    color: #1f120e;
     font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
     overflow-x: clip;
     -webkit-font-smoothing: antialiased;
@@ -34,11 +38,17 @@
 
   body {
     overflow-x: clip;
-    font-size: 17px;
-    line-height: 1.62;
+    font-size: 18px;
+    line-height: 1.6;
     font-weight: 450;
-    background-color: #f3e8d5;
-    color: #2e1e19;
+    background-color: #ece0cb;
+    background-image:
+      radial-gradient(ellipse 85% 48% at 50% 0%, rgba(255, 250, 240, 0.42) 0%, rgba(255, 248, 236, 0) 70%),
+      radial-gradient(ellipse 55% 42% at 12% 38%, rgba(212, 178, 172, 0.16) 0%, rgba(212, 178, 172, 0) 72%),
+      radial-gradient(ellipse 58% 44% at 88% 66%, rgba(226, 200, 168, 0.2) 0%, rgba(226, 200, 168, 0) 70%),
+      linear-gradient(180deg, rgba(255, 250, 242, 0.22) 0%, rgba(224, 206, 178, 0.14) 48%, rgba(218, 196, 168, 0.2) 100%);
+    background-attachment: fixed;
+    color: #1f120e;
   }
 
   h1,
@@ -92,10 +102,436 @@
   will-change: transform;
 }
 
+/* Subtle luxury satin shimmer for Dusty Rose surfaces */
+@keyframes dusty-rose-sheen {
+  0%,
+  68% {
+    transform: translate3d(-140%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+  78% {
+    opacity: 0.52;
+  }
+  91% {
+    opacity: 0.24;
+  }
+  100% {
+    transform: translate3d(230%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+@keyframes dusty-rose-pill-sheen {
+  0%,
+  55% {
+    transform: translate3d(-140%, 0, 0) skewX(-24deg);
+    opacity: 0;
+  }
+  68% {
+    opacity: 0.62;
+  }
+  84% {
+    opacity: 0.28;
+  }
+  100% {
+    transform: translate3d(250%, 0, 0) skewX(-24deg);
+    opacity: 0;
+  }
+}
+
+/* Top header glossy dusty-rose satin finish */
+.dusty-rose-bar-gloss {
+  background: linear-gradient(
+    180deg,
+    #f0d5d6 0%,
+    #e5bfc0 52%,
+    #dbb0b2 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 250, 0.78),
+    inset 0 -1px 0 rgba(128, 74, 84, 0.16),
+    0 3px 14px rgba(72, 39, 40, 0.14);
+}
+
+/* Hanging bottom navigation bar — enhanced glossy dusty-rose satin sheen (+15-20% shine) */
+.dusty-rose-nav-gloss {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(
+    165deg,
+    rgba(246, 224, 225, 0.96) 0%,
+    rgba(232, 194, 196, 0.95) 45%,
+    rgba(218, 174, 177, 0.96) 100%
+  );
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.88),
+    inset 0 -1px 2px rgba(95, 52, 56, 0.16),
+    0 12px 30px rgba(64, 34, 36, 0.26);
+}
+
+.dusty-rose-nav-gloss::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 48% 0;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  pointer-events: none;
+}
+
+.dusty-rose-nav-gloss::after {
+  content: '';
+  position: absolute;
+  inset: -20% auto -20% 0;
+  width: 34%;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.56) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  transform: translate3d(-140%, 0, 0) skewX(-24deg);
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: dusty-rose-pill-sheen 6.2s ease-in-out infinite;
+}
+
+/* Opened hamburger menu drawer — cohesive glossy dusty-rose satin identity */
+.dusty-rose-drawer-gloss {
+  position: relative;
+  background: linear-gradient(
+    160deg,
+    #f6e3e4 0%,
+    #ecd0d2 42%,
+    #e2bcbf 78%,
+    #d7adb0 100%
+  );
+  box-shadow:
+    inset -1px 0 0 rgba(255, 248, 248, 0.65),
+    inset 0 1px 0 rgba(255, 252, 252, 0.78),
+    14px 0 38px rgba(42, 22, 23, 0.28);
+}
+
+.dusty-rose-drawer-gloss::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    125deg,
+    rgba(255, 255, 255, 0.34) 0%,
+    rgba(255, 255, 255, 0.08) 38%,
+    rgba(255, 255, 255, 0) 62%,
+    rgba(255, 242, 243, 0.24) 100%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Refined darker Peach Pink / Blush Pink bottom panel for product cards with gentle luxury sheen */
+.dusty-rose-panel {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(
+    155deg,
+    #fbe4dd 0%,
+    #f5d3ce 34%,
+    #ecc0c3 68%,
+    #e2adb4 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 246, 242, 0.86),
+    inset 0 -1px 0 rgba(162, 104, 114, 0.28);
+}
+
+.dusty-rose-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 48% 0;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 248, 244, 0.4) 0%,
+    rgba(255, 236, 232, 0.08) 65%,
+    rgba(255, 236, 232, 0) 100%
+  );
+  pointer-events: none;
+}
+
+.dusty-rose-panel::after {
+  content: '';
+  position: absolute;
+  inset: -12% auto -12% 0;
+  width: 48%;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 246, 242, 0) 0%,
+    rgba(255, 244, 238, 0.48) 44%,
+    rgba(255, 252, 248, 0.64) 52%,
+    rgba(255, 238, 232, 0.18) 70%,
+    rgba(255, 246, 242, 0) 100%
+  );
+  transform: translate3d(-140%, 0, 0) skewX(-22deg);
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: dusty-rose-sheen 7.2s ease-in-out infinite;
+}
+
+.group:hover .dusty-rose-panel::after {
+  animation-duration: 3.1s;
+}
+
+/* Subtle slow metallic light reflection across the main navigation bar */
+@keyframes navbar-shine-sweep {
+  0%,
+  38% {
+    transform: translate3d(-135%, 0, 0) skewX(-24deg);
+    opacity: 0;
+  }
+  52% {
+    opacity: 0.48;
+  }
+  74% {
+    opacity: 0.24;
+  }
+  92%,
+  100% {
+    transform: translate3d(260%, 0, 0) skewX(-24deg);
+    opacity: 0;
+  }
+}
+
+.navbar-luxury-shine {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.navbar-luxury-shine::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 54% 0;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+
+.navbar-luxury-shine::after {
+  content: '';
+  position: absolute;
+  inset: -30% auto -30% 0;
+  width: 28%;
+  min-width: 140px;
+  max-width: 320px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 246, 232, 0.44) 48%,
+    rgba(255, 255, 255, 0.6) 54%,
+    rgba(255, 246, 232, 0.16) 72%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  transform: translate3d(-135%, 0, 0) skewX(-24deg);
+  will-change: transform, opacity;
+  animation: navbar-shine-sweep 8.5s ease-in-out infinite;
+}
+
+/* Exact 6-second Cinematic Owner Introduction inside Hero Banner (opacity + transform only) */
+@keyframes owner-stage-6s {
+  0% {
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  84% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes owner-photo-6s {
+  0% {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+  14% {
+    opacity: 1;
+    transform: scale(1.015);
+  }
+  82% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  94% {
+    opacity: 0.25;
+    transform: scale(1.02);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.035);
+  }
+}
+
+@keyframes owner-gold-ray-6s {
+  0% {
+    transform: translate3d(-130%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+  16% {
+    opacity: 0.55;
+  }
+  36% {
+    transform: translate3d(230%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+  74% {
+    transform: translate3d(-130%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+  88% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translate3d(230%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+@keyframes owner-particle-float {
+  0% {
+    transform: translate3d(0, 14px, 0) scale(0.5);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.92;
+  }
+  75% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate3d(var(--p-drift, 14px), -86px, 0) scale(1.1);
+    opacity: 0;
+  }
+}
+
+.animate-owner-stage-6s {
+  animation: owner-stage-6s 6000ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: opacity;
+}
+
+.animate-owner-photo-6s {
+  animation: owner-photo-6s 6000ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-owner-gold-ray {
+  animation: owner-gold-ray-6s 6000ms ease-in-out forwards;
+  will-change: transform, opacity;
+}
+
+.animate-owner-particle {
+  animation: owner-particle-float var(--p-dur, 4.8s) ease-out var(--p-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+/* Subtle photographic grading for the owner banner — preserves natural skin tones & identity */
+.owner-banner-grade {
+  filter: contrast(1.06) saturate(1.05) brightness(1.02);
+  image-rendering: -webkit-optimize-contrast;
+}
+
+/* Subtle luxury VFX animations for the Premium Saree Hero Banner (opacity + transform only) */
+@keyframes saree-fabric-flow {
+  0%,
+  100% {
+    transform: translate3d(-1.5%, -1%, 0) scale(1.02);
+    opacity: 0.78;
+  }
+  50% {
+    transform: translate3d(1.5%, 1.2%, 0) scale(1.06);
+    opacity: 1;
+  }
+}
+
+@keyframes saree-gold-sweep {
+  0%,
+  46% {
+    transform: translate3d(-145%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+  58% {
+    opacity: 0.56;
+  }
+  76% {
+    opacity: 0.24;
+  }
+  92%,
+  100% {
+    transform: translate3d(295%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+@keyframes saree-hero-kenburns {
+  0%,
+  100% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.045) translate3d(-0.4%, -0.4%, 0);
+  }
+}
+
+.saree-hero-fabric-flow {
+  animation: saree-fabric-flow 12s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.saree-hero-gold-sweep {
+  animation: saree-gold-sweep 9.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.saree-hero-kenburns {
+  animation: saree-hero-kenburns 14s ease-in-out infinite;
+  will-change: transform;
+}
+
+.saree-hero-particle {
+  animation: owner-particle-float var(--p-dur, 5.8s) ease-out var(--p-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-marquee-ltr,
-  .animate-hero-kenburns {
+  .animate-hero-kenburns,
+  .dusty-rose-panel::after,
+  .dusty-rose-nav-gloss::after,
+  .navbar-luxury-shine::after,
+  .animate-owner-stage-6s,
+  .animate-owner-photo-6s,
+  .animate-owner-gold-ray,
+  .animate-owner-particle,
+  .saree-hero-fabric-flow,
+  .saree-hero-gold-sweep,
+  .saree-hero-kenburns,
+  .saree-hero-particle {
     animation: none !important;
+  }
+  .dusty-rose-panel::after,
+  .dusty-rose-nav-gloss::after,
+  .navbar-luxury-shine::after,
+  .animate-owner-gold-ray,
+  .animate-owner-particle,
+  .saree-hero-gold-sweep,
+  .saree-hero-particle {
+    opacity: 0 !important;
   }
 }
 

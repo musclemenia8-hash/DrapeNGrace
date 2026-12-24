@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Heart, ShoppingBag, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { formatINR } from '../lib/format';
+import { calculateDiscountPercent, formatINR } from '../lib/format';
+import { getXsJpgUrl, getXsUrl, handleImageFallback } from '../lib/imageUrl';
+import { OptimizedImage } from './OptimizedImage';
 
 export function QuickViewModal() {
   const { quickViewProduct, setQuickViewProduct, addToCart, isWishlisted, toggleWishlist, navigate } = useStore();
@@ -18,9 +20,18 @@ export function QuickViewModal() {
   if (!quickViewProduct) return null;
 
   const wishlisted = isWishlisted(quickViewProduct.id);
+  const isSaree = (quickViewProduct.productType || '').toLowerCase() === 'saree' || quickViewProduct.category.toUpperCase() === 'SAREES';
+  const discountPct = calculateDiscountPercent(quickViewProduct.originalPrice, quickViewProduct.sellingPrice);
   const isPricePending = Boolean(quickViewProduct.pricePending) || quickViewProduct.sellingPrice <= 0;
   const isSizePending = Boolean(quickViewProduct.sizePending) || quickViewProduct.sizes.length === 0;
-  const canPurchase = quickViewProduct.available && quickViewProduct.stock > 0 && !isPricePending && !isSizePending;
+  const hasSizeInventory = Boolean(quickViewProduct.sizeStock && Object.keys(quickViewProduct.sizeStock).length > 0);
+  const activeStock = selectedSize && hasSizeInventory ? quickViewProduct.sizeStock?.[selectedSize] ?? 0 : quickViewProduct.stock;
+  const canPurchase =
+    quickViewProduct.available &&
+    quickViewProduct.stock > 0 &&
+    !isPricePending &&
+    !isSizePending &&
+    (!hasSizeInventory || activeStock > 0);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#2E201C]/60 backdrop-blur-[2px]">
@@ -40,26 +51,39 @@ export function QuickViewModal() {
         </button>
 
         {/* Gallery */}
-        <div className="bg-[#E8DCC7] flex flex-col">
+        <div className="bg-[#F4DFE1] flex flex-col">
           <div className="aspect-[3/4] w-full overflow-hidden">
-            <img
+            <OptimizedImage
               src={activeImg || quickViewProduct.primaryImage}
-              alt={quickViewProduct.name}
-              className="w-full h-full object-cover object-top"
+              alt={quickViewProduct.imageAlt || quickViewProduct.name}
+              variant="full"
+              sizes="(max-width: 768px) 92vw, 380px"
+              priority
+              className="w-full h-full object-contain"
             />
           </div>
           {quickViewProduct.images.length > 1 && (
-            <div className="flex gap-2 p-3 overflow-x-auto no-scrollbar bg-[#E8DCC7]">
+            <div className="flex gap-2 p-3 overflow-x-auto no-scrollbar bg-[#E8C5C9]/55">
               {quickViewProduct.images.map((img, i) => (
                 <button
                   key={`${img}-${i}`}
                   type="button"
                   onClick={() => setActiveImg(img)}
                   className={`w-14 h-16 rounded-lg overflow-hidden shrink-0 border-2 cursor-pointer ${
-                    activeImg === img ? 'border-[#49352F]' : 'border-transparent opacity-75 hover:opacity-100'
+                    activeImg === img ? 'border-[#3A2223]' : 'border-transparent opacity-75 hover:opacity-100'
                   }`}
                 >
-                  <img src={img} alt={`${quickViewProduct.name} view ${i + 1}`} className="w-full h-full object-cover object-top" />
+                  <picture className="w-full h-full block">
+                    <source type="image/webp" srcSet={getXsUrl(img)} />
+                    <img
+                      src={getXsJpgUrl(img)}
+                      onError={handleImageFallback(img, 'xs')}
+                      alt={`${quickViewProduct.name} view ${i + 1}`}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-cover object-top"
+                    />
+                  </picture>
                 </button>
               ))}
             </div>
@@ -74,12 +98,28 @@ export function QuickViewModal() {
           <h2 className="font-serif text-[30px] font-bold leading-tight text-[#2E1E19]">
             {quickViewProduct.name}
           </h2>
-          <p className="mt-3 text-[24px] font-bold text-[#2E1E19] tabular-nums">
-            {isPricePending ? <span className="text-[20px] text-[#6E3B2B]">Price Pending</span> : formatINR(quickViewProduct.sellingPrice)}
+          <p className="mt-3 flex flex-wrap items-baseline gap-2.5 text-[24px] font-bold text-[#2E1E19] tabular-nums">
+            {isPricePending ? (
+              <span className="text-[20px] text-[#5F3A3A]">Price Pending</span>
+            ) : (
+              <>
+                <span>{formatINR(quickViewProduct.sellingPrice)}</span>
+                {quickViewProduct.originalPrice && quickViewProduct.originalPrice > quickViewProduct.sellingPrice && (
+                  <>
+                    <span className="text-[15px] text-[#6E474B] line-through font-medium">
+                      {formatINR(quickViewProduct.originalPrice)}
+                    </span>
+                    {discountPct && (
+                      <span className="text-[13px] font-bold text-[#7A2330]">{discountPct}% off</span>
+                    )}
+                  </>
+                )}
+              </>
+            )}
           </p>
           {isPricePending ? (
-            <p className="text-[12.5px] font-medium text-[#6E3B2B] mt-0.5">
-              Pricing &amp; sizes awaiting admin setup
+            <p className="text-[12.5px] font-medium text-[#5F3A3A] mt-0.5">
+              Pricing &amp; details awaiting admin setup
             </p>
           ) : (
             quickViewProduct.isDemoPrice && (
@@ -88,32 +128,45 @@ export function QuickViewModal() {
               </p>
             )
           )}
-          <p className="mt-4 text-[15px] font-medium text-[#3F2C26] leading-relaxed">
-            {quickViewProduct.description}
+          <p className="mt-4 text-[14.5px] font-medium text-[#3F2C26] leading-relaxed line-clamp-4">
+            {quickViewProduct.shortDescription || quickViewProduct.description}
           </p>
 
           <div className="mt-5">
-            <p className="text-[12.5px] font-semibold text-[#49352F] mb-2">Select Size</p>
-            {isSizePending ? (
-              <p className="text-[13px] font-medium text-[#6E3B2B] bg-[#FFEBDD] border border-[#E7AE8E] rounded-xl px-3.5 py-2">
+            <p className="text-[12.5px] font-semibold text-[#49352F] mb-2">
+              {isSaree ? 'Drape & Sizing Info' : 'Select Size'}
+            </p>
+            {isSaree ? (
+              <p className="text-[13px] font-medium text-[#4A3234] bg-[#FBECEF] border border-[#D7AEB5] rounded-xl px-3.5 py-2">
+                Free-size saree drape. Exact lengths &amp; blouse piece inclusion pending confirmation.
+              </p>
+            ) : isSizePending ? (
+              <p className="text-[13px] font-medium text-[#5F3A3A] bg-[#FBECEF] border border-[#D7AEB5] rounded-xl px-3.5 py-2">
                 Available sizes pending admin confirmation.
               </p>
             ) : (
               <div className="flex flex-wrap gap-2">
-                {quickViewProduct.sizes.map((sz) => (
-                  <button
-                    key={sz}
-                    type="button"
-                    onClick={() => setSelectedSize(sz)}
-                    className={`px-3.5 py-2 rounded-lg text-[13px] font-medium border transition-colors cursor-pointer ${
-                      selectedSize === sz
-                        ? 'bg-[#49352F] text-[#F3E8D5] border-[#49352F]'
-                        : 'bg-[#F3E8D5] text-[#49352F] border-[#C9B393] hover:bg-[#E8DCC7]'
-                    }`}
-                  >
-                    {sz}
-                  </button>
-                ))}
+                {quickViewProduct.sizes.map((sz) => {
+                  const qty = hasSizeInventory ? quickViewProduct.sizeStock?.[sz] ?? 0 : quickViewProduct.stock;
+                  const out = qty <= 0;
+                  return (
+                    <button
+                      key={sz}
+                      type="button"
+                      disabled={out}
+                      onClick={() => setSelectedSize(sz)}
+                      className={`px-3.5 py-2 rounded-lg text-[13px] font-medium border transition-colors ${
+                        out
+                          ? 'bg-[#E8DCC7]/60 text-[#8B716A] border-[#D8C5A7] line-through cursor-not-allowed'
+                          : selectedSize === sz
+                          ? 'bg-[#3A2223] text-[#FBECEF] border-[#3A2223] cursor-pointer'
+                          : 'bg-[#FAF4EA] text-[#2A1813] border-[#D7AEB5] hover:bg-[#F4DFE1] cursor-pointer'
+                      }`}
+                    >
+                      {sz}
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>

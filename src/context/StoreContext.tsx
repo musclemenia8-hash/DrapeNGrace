@@ -43,7 +43,14 @@ import {
   SEED_PRODUCTS,
   SEED_SETTINGS,
 } from '../data/seedCatalog';
-import { ALLOWED_SAREE_IDS, SEED_SAREES } from '../data/sareeSeed';
+import { ALLOWED_SAREE_IDS, CONFIRMED_SAREE_PRICES, SAREE_PRICE_REVISION, SEED_SAREES } from '../data/sareeSeed';
+import {
+  ALLOWED_CUSTOMIZED_IDS,
+  CUSTOMIZED_DEFAULT_PRICE,
+  CUSTOMIZED_PRICE_REVISION,
+  LEGACY_SPLIT_CUSTOMIZED_IDS,
+  SEED_CUSTOMIZED_PRODUCTS,
+} from '../data/customizedSeed';
 import type {
   AppView,
   CartItem,
@@ -101,10 +108,15 @@ interface StoreContextValue {
   signOutUser: () => Promise<void>;
   saveUserProfile: (profile: Omit<UserProfile, 'uid'>) => Promise<void>;
 
-  // Cart & Wishlist
+  // Cart & Wishlist & Buy Now Checkout Mode
   cart: CartItem[];
   cartCount: number;
   cartSubtotal: number;
+  checkoutMode: 'cart' | 'buy_now';
+  buyNowItem: CartItem | null;
+  startBuyNow: (product: Product, size: string, color?: string, qty?: number) => void;
+  updateBuyNowQty: (qty: number) => void;
+  startCartCheckout: () => void;
   addToCart: (product: Product, size: string, color?: string, qty?: number) => void;
   updateCartQty: (productId: string, size: string, qty: number) => void;
   removeFromCart: (productId: string, size: string) => void;
@@ -172,7 +184,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
 
-  const [products, setProducts] = useState<Product[]>(() => [...SEED_PRODUCTS, ...SEED_SAREES]);
+  const [products, setProducts] = useState<Product[]>(() => [
+    ...SEED_PRODUCTS,
+    ...SEED_SAREES,
+    ...SEED_CUSTOMIZED_PRODUCTS,
+  ]);
   const [categories, setCategories] = useState<Category[]>(SEED_CATEGORIES);
   const [settings, setSettings] = useState<StorefrontSettings>(SEED_SETTINGS);
   const [reviews, setReviews] = useState<CustomerReview[]>([]);
@@ -188,11 +204,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
 
   const isKnownCatalogId = (id: string) =>
-    ALLOWED_PRODUCT_IDS.has(id) || ALLOWED_SAREE_IDS.has(id) || id.startsWith('saree-');
+    !LEGACY_SPLIT_CUSTOMIZED_IDS.has(id) &&
+    (ALLOWED_PRODUCT_IDS.has(id) ||
+      ALLOWED_SAREE_IDS.has(id) ||
+      ALLOWED_CUSTOMIZED_IDS.has(id) ||
+      id.startsWith('saree-') ||
+      id.startsWith('custom-'));
 
   const [cart, setCart] = useState<CartItem[]>(() =>
     readLocalJson<CartItem[]>(CART_STORAGE_KEY, []).filter((i) => isKnownCatalogId(i.productId))
   );
+  const [checkoutMode, setCheckoutMode] = useState<'cart' | 'buy_now'>('cart');
+  const [buyNowItem, setBuyNowItem] = useState<CartItem | null>(null);
   const [wishlistIds, setWishlistIds] = useState<string[]>(() =>
     readLocalJson<string[]>(WISHLIST_STORAGE_KEY, []).filter((id) => isKnownCatalogId(id))
   );
@@ -276,7 +299,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let active = true;
     async function loadPublicCatalog() {
-      await testFirestoreConnection();
+      void testFirestoreConnection();
       try {
         const [prodSnap, catSnap, settingsSnap, revSnap, discSnap, mediaSnap] = await Promise.all([
           getDocs(query(collection(db, 'products'), where('status', '==', 'active'), limit(100))),
@@ -290,9 +313,71 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (!active) return;
 
         if (!prodSnap.empty) {
-          const allSeedItems = [...SEED_PRODUCTS, ...SEED_SAREES];
+          const allSeedItems = [...SEED_PRODUCTS, ...SEED_SAREES, ...SEED_CUSTOMIZED_PRODUCTS];
+          const seedSareeById = new Map(SEED_SAREES.map((s) => [s.id, s]));
+          const seedCustomById = new Map(SEED_CUSTOMIZED_PRODUCTS.map((c) => [c.id, c]));
           const firestoreAllowed = prodSnap.docs
-            .map((d) => d.data() as Product)
+            .map((d) => {
+              const p = d.data() as Product;
+              const seedSaree = seedSareeById.get(p.id);
+              if (seedSaree && p.priceRevision !== SAREE_PRICE_REVISION) {
+                const confirmedPrice = CONFIRMED_SAREE_PRICES[seedSaree.sku];
+                if (confirmedPrice !== undefined) {
+                  return {
+                    ...p,
+                    sku: seedSaree.sku,
+                    name: seedSaree.name,
+                    sellingPrice: confirmedPrice,
+                    pricePending: false,
+                    isDemoPrice: false,
+                    sizes: p.sizes && p.sizes.length > 0 ? p.sizes : ['Free Size'],
+                    sizePending: false,
+                    available: true,
+                    stock: p.stock && p.stock > 0 ? p.stock : 5,
+                    priceRevision: SAREE_PRICE_REVISION,
+                  };
+                }
+              }
+              const seedCustom = seedCustomById.get(p.id);
+              if (seedCustom && p.priceRevision !== CUSTOMIZED_PRICE_REVISION) {
+                return {
+                  ...p,
+                  sku: seedCustom.sku,
+                  name: seedCustom.name,
+                  category: seedCustom.category,
+                  images: seedCustom.images,
+                  primaryImage: seedCustom.primaryImage,
+                  sellingPrice: CUSTOMIZED_DEFAULT_PRICE,
+                  pricePending: false,
+                  isDemoPrice: false,
+                  sizes: p.sizes && p.sizes.length > 0 ? p.sizes : ['Free Size'],
+                  sizePending: false,
+                  available: true,
+                  stock: p.stock && p.stock > 0 ? p.stock : 5,
+                  sortOrder: seedCustom.sortOrder,
+                  priceRevision: CUSTOMIZED_PRICE_REVISION,
+                };
+              }
+              if (
+                p.category.toUpperCase() === 'CUSTOMIZED PRODUCTS' &&
+                !LEGACY_SPLIT_CUSTOMIZED_IDS.has(p.id) &&
+                p.priceRevision !== CUSTOMIZED_PRICE_REVISION &&
+                (p.pricePending || p.sellingPrice <= 0)
+              ) {
+                return {
+                  ...p,
+                  sellingPrice: CUSTOMIZED_DEFAULT_PRICE,
+                  pricePending: false,
+                  isDemoPrice: false,
+                  sizes: p.sizes && p.sizes.length > 0 ? p.sizes : ['Free Size'],
+                  sizePending: false,
+                  available: true,
+                  stock: p.stock && p.stock > 0 ? p.stock : 5,
+                  priceRevision: CUSTOMIZED_PRICE_REVISION,
+                };
+              }
+              return p;
+            })
             .filter((p) => isKnownCatalogId(p.id) && p.status === 'active');
           const presentIds = new Set(firestoreAllowed.map((p) => p.id));
           const missingAllowed = allSeedItems.filter((p) => !presentIds.has(p.id));
@@ -304,12 +389,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }
         if (!catSnap.empty) {
           const seedImgById = new Map(SEED_CATEGORIES.map((c) => [c.id, c.image]));
-          const firestoreCats = catSnap.docs.map((d) => {
-            const cat = d.data() as Category;
-            return isRemovedBaselineImage(cat.image)
-              ? { ...cat, image: seedImgById.get(cat.id) || SEED_CATEGORIES[0].image }
-              : cat;
-          });
+          const firestoreCats = catSnap.docs
+            .map((d) => {
+              const cat = d.data() as Category;
+              return isRemovedBaselineImage(cat.image)
+                ? { ...cat, image: seedImgById.get(cat.id) || SEED_CATEGORIES[0].image }
+                : cat;
+            })
+            .filter((c) => c.id !== 'exclusive-custom-collection');
           const presentCatIds = new Set(firestoreCats.map((c) => c.id));
           const missingCats = SEED_CATEGORIES.filter((c) => !presentCatIds.has(c.id));
           const cats = [...firestoreCats, ...missingCats].sort(
@@ -319,11 +406,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }
         if (settingsSnap.exists()) {
           const rawSettings = settingsSnap.data() as Partial<StorefrontSettings>;
-          const mergedSlides = (rawSettings.heroSlides || SEED_SETTINGS.heroSlides).map((s, idx) =>
-            isRemovedBaselineImage(s.posterUrl)
-              ? { ...s, posterUrl: SEED_SETTINGS.heroSlides[idx]?.posterUrl || SEED_PRODUCTS[0].primaryImage }
-              : s
-          );
+          const rawSlides = (rawSettings.heroSlides || SEED_SETTINGS.heroSlides)
+            .slice()
+            .sort((a, b) => a.order - b.order);
+          const containsLegacyVideo = (url?: string) =>
+            Boolean(
+              url &&
+                (url.includes('gemini_generated_video_ad9d80ef_96667783.mp4') ||
+                  url.includes('gemini_generated_video_246d85e1_a228faa7.mp4') ||
+                  url.includes('gemini_generated_video_161c7ec9_8f034da8.mp4'))
+            );
+          const hasAllNewSlides =
+            rawSlides.length === 3 &&
+            rawSlides.every((s) => Boolean(s.videoUrl) && !containsLegacyVideo(s.videoUrl));
+          const sourceSlides = hasAllNewSlides ? rawSlides : SEED_SETTINGS.heroSlides;
+          const mergedSlides = sourceSlides.slice(0, 3).map((s, idx) => ({
+            ...s,
+            order: idx + 1,
+            posterUrl:
+              !s.posterUrl || isRemovedBaselineImage(s.posterUrl)
+                ? SEED_SETTINGS.heroSlides[idx]?.posterUrl || SEED_PRODUCTS[0].primaryImage
+                : s.posterUrl,
+          }));
           const rawPromo = rawSettings.promoBanner || SEED_SETTINGS.promoBanner;
           const mergedPromo = isRemovedBaselineImage(rawPromo.imageUrl)
             ? { ...rawPromo, imageUrl: SEED_SETTINGS.promoBanner.imageUrl }
@@ -333,6 +437,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             ...rawSettings,
             heroSlides: mergedSlides,
             promoBanner: mergedPromo,
+            ownerIntroImageUrl: rawSettings.ownerIntroImageUrl || SEED_SETTINGS.ownerIntroImageUrl,
           });
         }
         if (!revSnap.empty) {
@@ -515,6 +620,41 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [notify]
   );
 
+  const startBuyNow = useCallback(
+    (product: Product, size: string, color?: string, qty = 1) => {
+      if (product.pricePending || product.sellingPrice <= 0 || product.sizePending || product.sizes.length === 0) {
+        notify('Price and size details are still pending for this product.', 'info');
+        return;
+      }
+      const chosenSize = size || product.sizes[0] || 'Standard';
+      const chosenColor = color || product.colors[0] || '';
+      setBuyNowItem({
+        productId: product.id,
+        sku: product.sku,
+        name: product.name,
+        image: product.primaryImage,
+        size: chosenSize,
+        color: chosenColor,
+        unitPrice: product.sellingPrice,
+        quantity: Math.max(1, Math.min(20, qty)),
+      });
+      setCheckoutMode('buy_now');
+      navigate('checkout');
+    },
+    [notify, navigate]
+  );
+
+  const updateBuyNowQty = useCallback((qty: number) => {
+    setBuyNowItem((prev) =>
+      prev ? { ...prev, quantity: Math.max(1, Math.min(20, qty)) } : prev
+    );
+  }, []);
+
+  const startCartCheckout = useCallback(() => {
+    setCheckoutMode('cart');
+    navigate('checkout');
+  }, [navigate]);
+
   const updateCartQty = useCallback((productId: string, size: string, qty: number) => {
     if (qty <= 0) {
       setCart((prev) => prev.filter((i) => !(i.productId === productId && i.size === size)));
@@ -585,7 +725,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }
         return next;
       });
-      clearCart();
+      // Only clear cart for cart orders; keep unrelated cart intact on single-product Buy Now orders.
+      if (orderInput.orderSource !== 'buy_now') {
+        clearCart();
+      }
       return record;
     },
     [user, clearCart]
@@ -898,8 +1041,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
     try {
       const batch = writeBatch(db);
-      for (const p of [...SEED_PRODUCTS, ...SEED_SAREES]) {
+      for (const p of [...SEED_PRODUCTS, ...SEED_SAREES, ...SEED_CUSTOMIZED_PRODUCTS]) {
         batch.set(doc(db, 'products', p.id), { ...p, updatedAt: new Date().toISOString() });
+      }
+      for (const legacyId of LEGACY_SPLIT_CUSTOMIZED_IDS) {
+        batch.delete(doc(db, 'products', legacyId));
       }
       for (const c of SEED_CATEGORIES) {
         batch.set(doc(db, 'categories', c.id), c);
@@ -928,7 +1074,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       ]);
       const existingIds = new Set(existingSnap.docs.map((d) => d.id));
       const existingCatIds = new Set(existingCatSnap.docs.map((d) => d.id));
-      const allSeed = [...SEED_PRODUCTS, ...SEED_SAREES];
+      const allSeed = [...SEED_PRODUCTS, ...SEED_SAREES, ...SEED_CUSTOMIZED_PRODUCTS];
       const missing = allSeed.filter((p) => !existingIds.has(p.id));
       const missingCats = SEED_CATEGORIES.filter((c) => !existingCatIds.has(c.id));
       if (missing.length === 0 && missingCats.length === 0) {
@@ -974,7 +1120,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         getDocs(query(collection(db, 'products'), limit(200))),
         getDocs(query(collection(db, 'media'), limit(300))),
       ]);
-      const isAllowed = (id: string) => ALLOWED_PRODUCT_IDS.has(id) || ALLOWED_SAREE_IDS.has(id) || id.startsWith('saree-');
+      const isAllowed = (id: string) =>
+        !LEGACY_SPLIT_CUSTOMIZED_IDS.has(id) &&
+        (ALLOWED_PRODUCT_IDS.has(id) ||
+          ALLOWED_SAREE_IDS.has(id) ||
+          ALLOWED_CUSTOMIZED_IDS.has(id) ||
+          id.startsWith('saree-') ||
+          id.startsWith('custom-'));
       const toDeleteProducts = prodSnap.docs.filter((d) => !isAllowed(d.id));
       const toDeleteMedia = mediaSnap.docs.filter((d) => {
         const m = d.data() as MediaAsset;
@@ -1051,6 +1203,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     cart,
     cartCount,
     cartSubtotal,
+    checkoutMode,
+    buyNowItem,
+    startBuyNow,
+    updateBuyNowQty,
+    startCartCheckout,
     addToCart,
     updateCartQty,
     removeFromCart,

@@ -53,7 +53,7 @@ export function FloatingBottomNav() {
     >
       <nav
         aria-label="Quick store navigation"
-        className="grid grid-cols-4 items-center bg-[#D8C5A7]/95 backdrop-blur-md border border-[#BFA886] rounded-full shadow-[0_10px_28px_rgba(73,53,47,0.22)] px-2 py-1.5"
+        className="dusty-rose-nav-gloss grid grid-cols-4 items-center backdrop-blur-md border border-[#C99A9D] rounded-full px-2 py-1.5"
       >
         {items.map((item) => {
           const Icon = item.icon;
@@ -63,25 +63,25 @@ export function FloatingBottomNav() {
               type="button"
               onClick={item.onClick}
               aria-current={item.active ? 'page' : undefined}
-              className={`relative flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-full transition-colors cursor-pointer whitespace-nowrap ${
+              className={`relative z-10 flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-full transition-colors cursor-pointer whitespace-nowrap ${
                 item.active
-                  ? 'bg-[#3B211B] text-[#FFF4EA]'
-                  : 'text-[#2E1E19] hover:bg-[#2E1E19]/10'
+                  ? 'bg-[#2C1819] text-[#FCF4F4] shadow-[0_3px_10px_rgba(44,24,25,0.28)]'
+                  : 'text-[#1D0F0C] hover:bg-[#2C1819]/12'
               }`}
             >
               <span className="relative flex items-center justify-center">
-                <Icon className="w-[19px] h-[19px]" strokeWidth={item.active ? 2.15 : 1.9} />
+                <Icon className="w-[19px] h-[19px]" strokeWidth={item.active ? 2.25 : 2} />
                 {item.badge > 0 && (
                   <span
-                    className={`absolute -top-1.5 -right-2.5 min-w-[16px] h-[16px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center tabular-nums ${
-                      item.active ? 'bg-[#FFE4D1] text-[#2A1813]' : 'bg-[#3B211B] text-[#FFF4EA]'
+                    className={`absolute -top-1.5 -right-2.5 min-w-[17px] h-[17px] px-1 rounded-full text-[10.5px] font-bold flex items-center justify-center tabular-nums ${
+                      item.active ? 'bg-[#FCF4F4] text-[#1D0F0C]' : 'bg-[#2C1819] text-[#FCF4F4]'
                     }`}
                   >
                     {item.badge}
                   </span>
                 )}
               </span>
-              <span className="text-[12px] font-semibold leading-tight tracking-[0.02em]">
+              <span className="text-[12.5px] font-bold leading-tight tracking-[0.015em]">
                 {item.label}
               </span>
             </button>

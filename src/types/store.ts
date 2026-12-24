@@ -39,10 +39,27 @@ export interface Product {
   sizeStock?: Record<string, number>;
   batchNumber?: string;
   productType?: string;
+  shortDescription?: string;
+  subcategories?: string[];
+  workDetails?: string;
+  style?: string;
+  neckline?: string;
+  sleeves?: string;
+  bottomDetail?: string;
+  dupattaDetail?: string;
+  borderDetail?: string;
+  blouseDetail?: string;
+  careInstructions?: string;
+  packageContents?: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  imageAlt?: string;
+  popularityScore?: number;
   uploadStatus?: string;
   uploadedAt?: string;
   storageFolder?: string;
   sortOrder: number;
+  priceRevision?: string;
   updatedAt?: string;
 }
 
@@ -127,6 +144,7 @@ export interface StorefrontSettings {
   returnPolicy: ReturnPolicyConfig;
   homepageSections: HomepageSectionVisibility;
   aboutStory: string;
+  ownerIntroImageUrl?: string;
 }
 
 export interface CartItem {
@@ -175,7 +193,7 @@ export type PaymentStatus =
   | 'failed'
   | 'refunded';
 
-export type PaymentMethod = 'prepaid_westro';
+export type PaymentMethod = 'prepaid_whatsapp';
 
 export interface OrderRecord {
   id: string;
@@ -185,6 +203,7 @@ export interface OrderRecord {
   mobile: string;
   email: string;
   addressLine: string;
+  landmark?: string;
   city: string;
   state: string;
   pinCode: string;
@@ -197,6 +216,7 @@ export interface OrderRecord {
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
   orderStatus: OrderStatus;
+  orderSource?: 'buy_now' | 'cart';
   trackingNote: string;
   returnReason?: string;
   createdAt: string;

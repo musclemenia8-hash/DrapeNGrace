@@ -1,52 +1,67 @@
+import { useMemo } from 'react';
 import { ArrowRight, PlayCircle, Star } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { getFullUrl, getLogoFallbackUrl, getLogoWebpUrl, handleImageFallback } from '../lib/imageUrl';
+import { useNetworkQuality } from '../hooks/useNetworkQuality';
 import { HeroVideoSlider } from '../components/HeroVideoSlider';
+import { SareeHeroBanner } from '../components/SareeHeroBanner';
 import { CircularCategoryStrip } from '../components/CircularCategoryStrip';
 import { ProductGridSection } from '../components/ProductGridSection';
+import { OptimizedImage } from '../components/OptimizedImage';
 
 export function HomeView() {
   const { products, settings, reviews, navigate, isAdmin } = useStore();
+  const { allowVideoAutoplay, isPageVisible } = useNetworkQuality();
   const vis = settings.homepageSections;
 
-  const activeProducts = products.filter((p) => p.status === 'active');
-  const flaggedFeatured = activeProducts.filter((p) => p.isFeatured);
-  const featured = flaggedFeatured.length > 0 ? flaggedFeatured : activeProducts.slice(0, 6);
-  const newArrivals = activeProducts.filter((p) => p.isNewArrival);
-  const bestSellers = activeProducts.filter((p) => p.isBestSeller);
-  const trending = activeProducts.filter((p) => p.isTrending);
-  const productsWithVideos = activeProducts.filter((p) => p.videos && p.videos.length > 0);
-  const approvedReviews = reviews.filter((r) => r.status === 'approved');
+  const { activeProducts, featured, newArrivals, bestSellers, trending, productsWithVideos, approvedReviews } =
+    useMemo(() => {
+      const active = products.filter((p) => p.status === 'active');
+      const flaggedFeatured = active.filter((p) => p.isFeatured);
+      return {
+        activeProducts: active,
+        featured: flaggedFeatured.length > 0 ? flaggedFeatured : active.slice(0, 6),
+        newArrivals: active.filter((p) => p.isNewArrival),
+        bestSellers: active.filter((p) => p.isBestSeller),
+        trending: active.filter((p) => p.isTrending),
+        productsWithVideos: active.filter((p) => p.videos && p.videos.length > 0),
+        approvedReviews: reviews.filter((r) => r.status === 'approved'),
+      };
+    }, [products, reviews]);
   const arrivalVideoSlide =
     settings.heroSlides.find((s) => s.order === 2 && s.videoUrl) || settings.heroSlides[1];
   const arrivalVideoUrl =
-    arrivalVideoSlide?.videoUrl || '/assets/aistudio/gemini_generated_video_246d85e1_a228faa7.mp4';
+    arrivalVideoSlide?.videoUrl || '/assets/opt/video/hero-v2-2.mp4';
   const arrivalPosterUrl = arrivalVideoSlide?.posterUrl || activeProducts[6]?.primaryImage;
 
   return (
     <div className="w-full">
-      {/* 3. Hero Video Slider (3 slots) */}
+      {/* 3. Hero Video Slider (3 slots, includes Owner Banner) */}
       {vis.heroVideo && <HeroVideoSlider />}
+
+      {/* 3b. Premium Luxury Saree Hero Banner — placed directly below the Owner Banner */}
+      <SareeHeroBanner />
 
       {/* 4. Single-row Circular Category Strip (4 visible initially) */}
       {vis.categories && <CircularCategoryStrip />}
 
       {/* 5. Featured Collection (Rich Cream background, Dark Beige Rose card bases) */}
       {vis.featured && featured.length > 0 && (
-        <section className="w-full bg-[#F3E8D5] py-14 sm:py-18">
+        <section className="w-full bg-transparent py-14 sm:py-18">
           <div className="max-w-7xl mx-auto px-4 sm:px-8">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-8">
               <div>
-                <p className="text-[14px] tracking-[0.16em] uppercase text-[#5F3A3A] font-bold mb-1.5">
+                <p className="text-[14.5px] tracking-[0.16em] uppercase text-[#462526] font-bold mb-1.5">
                   Curated Selection
                 </p>
-                <h2 className="font-serif text-[36px] sm:text-[48px] font-bold text-[#2E1E19] leading-tight">
+                <h2 className="font-serif text-[39px] sm:text-[52px] font-bold text-[#1D100C] leading-tight">
                   Featured Collection
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => navigate('shop', { category: 'All' })}
-                className="inline-flex items-center gap-1.5 text-[15.5px] font-bold text-[#2E1E19] hover:text-[#6E3B2B] transition-colors cursor-pointer self-start sm:self-auto"
+                className="inline-flex items-center gap-1.5 text-[16.5px] font-bold text-[#1D100C] hover:text-[#462526] transition-colors cursor-pointer self-start sm:self-auto"
               >
                 <span>View All</span>
                 <ArrowRight className="w-4 h-4" strokeWidth={2.2} />
@@ -54,9 +69,10 @@ export function HomeView() {
             </div>
             <ProductGridSection
               products={featured}
-              gridClassName="grid grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-7"
+              gridClassName="grid grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-7"
               initialCount={6}
               step={6}
+              prioritizeFirstRow
               loadMoreLabel="Load More Featured"
             />
           </div>
@@ -73,16 +89,26 @@ export function HomeView() {
           className="relative w-full overflow-hidden bg-[#2E1E19]"
         >
           <div className="relative w-full aspect-[16/9] sm:aspect-[16/6] max-h-[360px] overflow-hidden">
-            <video
-              src={arrivalVideoUrl}
-              poster={arrivalPosterUrl}
-              muted
-              loop
-              autoPlay
-              playsInline
-              preload="none"
-              className="w-full h-full object-cover object-center"
-            />
+            {allowVideoAutoplay && isPageVisible ? (
+              <video
+                src={arrivalVideoUrl}
+                poster={getFullUrl(arrivalPosterUrl)}
+                muted
+                loop
+                autoPlay
+                playsInline
+                preload="none"
+                className="w-full h-full object-cover object-center"
+              />
+            ) : (
+              <OptimizedImage
+                src={arrivalPosterUrl}
+                alt="New Arrivals Preview"
+                variant="full"
+                sizes="100vw"
+                className="w-full h-full object-cover object-top"
+              />
+            )}
             <div
               className="absolute inset-0 bg-gradient-to-t from-[#1E1310]/72 via-[#1E1310]/24 to-transparent"
               aria-hidden="true"
@@ -115,17 +141,17 @@ export function HomeView() {
           <div className="max-w-7xl mx-auto px-4 sm:px-8">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-8">
               <div>
-                <p className="text-[14px] tracking-[0.16em] uppercase text-[#5F3A3A] font-bold mb-1.5">
+                <p className="text-[14.5px] tracking-[0.16em] uppercase text-[#462526] font-bold mb-1.5">
                   Just In
                 </p>
-                <h2 className="font-serif text-[36px] sm:text-[48px] font-bold text-[#2E1E19] leading-tight">
+                <h2 className="font-serif text-[39px] sm:text-[52px] font-bold text-[#1D100C] leading-tight">
                   New Arrivals
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => navigate('shop', { category: 'New Arrivals' })}
-                className="inline-flex items-center gap-1.5 text-[15.5px] font-bold text-[#2E1E19] hover:text-[#6E3B2B] transition-colors cursor-pointer self-start sm:self-auto"
+                className="inline-flex items-center gap-1.5 text-[16.5px] font-bold text-[#1D100C] hover:text-[#462526] transition-colors cursor-pointer self-start sm:self-auto"
               >
                 <span>View All New Arrivals</span>
                 <ArrowRight className="w-4 h-4" strokeWidth={2.2} />
@@ -169,10 +195,11 @@ export function HomeView() {
                 </div>
               </div>
               <div className="relative aspect-[4/3] md:aspect-auto md:min-h-[380px] bg-[#3A2924]">
-                <img
+                <OptimizedImage
                   src={settings.promoBanner.imageUrl}
                   alt={settings.promoBanner.title}
-                  loading="lazy"
+                  variant="full"
+                  sizes="(max-width: 768px) 100vw, 50vw"
                   className="w-full h-full object-cover object-top"
                 />
               </div>
@@ -183,21 +210,21 @@ export function HomeView() {
 
       {/* 8. Best Sellers */}
       {vis.bestSellers && bestSellers.length > 0 && (
-        <section className="w-full bg-[#F3E8D5] py-14 sm:py-16">
+        <section className="w-full bg-transparent py-14 sm:py-16">
           <div className="max-w-7xl mx-auto px-4 sm:px-8">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-8">
               <div>
-                <p className="text-[14px] tracking-[0.16em] uppercase text-[#5F3A3A] font-bold mb-1.5">
+                <p className="text-[14.5px] tracking-[0.16em] uppercase text-[#462526] font-bold mb-1.5">
                   Admin Curated
                 </p>
-                <h2 className="font-serif text-[36px] sm:text-[48px] font-bold text-[#2E1E19] leading-tight">
+                <h2 className="font-serif text-[39px] sm:text-[52px] font-bold text-[#1D100C] leading-tight">
                   Best Sellers
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => navigate('shop', { category: 'Best Sellers' })}
-                className="inline-flex items-center gap-1.5 text-[15.5px] font-bold text-[#2E1E19] hover:text-[#6E3B2B] transition-colors cursor-pointer self-start sm:self-auto"
+                className="inline-flex items-center gap-1.5 text-[16.5px] font-bold text-[#1D100C] hover:text-[#462526] transition-colors cursor-pointer self-start sm:self-auto"
               >
                 <span>Explore Best Sellers</span>
                 <ArrowRight className="w-4 h-4" strokeWidth={2.2} />
@@ -220,17 +247,17 @@ export function HomeView() {
           <div className="max-w-7xl mx-auto px-4 sm:px-8">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-8">
               <div>
-                <p className="text-[14px] tracking-[0.16em] uppercase text-[#5F3A3A] font-bold mb-1.5">
+                <p className="text-[14.5px] tracking-[0.16em] uppercase text-[#462526] font-bold mb-1.5">
                   In Focus
                 </p>
-                <h2 className="font-serif text-[36px] sm:text-[48px] font-bold text-[#2E1E19] leading-tight">
+                <h2 className="font-serif text-[39px] sm:text-[52px] font-bold text-[#1D100C] leading-tight">
                   Trending Collection
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => navigate('shop', { category: 'Trending Collection' })}
-                className="inline-flex items-center gap-1.5 text-[15.5px] font-bold text-[#2E1E19] hover:text-[#6E3B2B] transition-colors cursor-pointer self-start sm:self-auto"
+                className="inline-flex items-center gap-1.5 text-[16.5px] font-bold text-[#1D100C] hover:text-[#462526] transition-colors cursor-pointer self-start sm:self-auto"
               >
                 <span>View Trending</span>
                 <ArrowRight className="w-4 h-4" strokeWidth={2.2} />
@@ -249,7 +276,7 @@ export function HomeView() {
 
       {/* 10. Product Video Section (strictly linked by Product ID) */}
       {vis.productVideos && (
-        <section className="w-full bg-[#F3E8D5] py-14 sm:py-16">
+        <section className="w-full bg-transparent py-14 sm:py-16">
           <div className="max-w-7xl mx-auto px-4 sm:px-8">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-8">
               <div>
@@ -272,7 +299,7 @@ export function HomeView() {
                     >
                       <video
                         src={vid.url}
-                        poster={vid.posterUrl || product.primaryImage}
+                        poster={getFullUrl(vid.posterUrl || product.primaryImage)}
                         controls
                         playsInline
                         preload="none"
@@ -327,18 +354,24 @@ export function HomeView() {
       {vis.brandIntro && (
         <section className="w-full bg-[#E8DCC7] border-y border-[#D8C5A7] py-16 sm:py-20">
           <div className="max-w-3xl mx-auto px-5 sm:px-8 text-center">
-            <img
-              src={settings.logoUrl}
-              alt="DRAPE N GRACE emblem"
-              className="w-20 h-20 rounded-full object-contain bg-[#FAF4EA] mx-auto mb-6 shadow-xs border border-[#C9B393]"
-            />
-            <p className="text-[14px] tracking-[0.16em] uppercase text-[#5F3A3A] font-bold mb-3">
+            <picture className="block w-20 h-20 mx-auto mb-6">
+              <source type="image/webp" srcSet={getLogoWebpUrl(settings.logoUrl)} />
+              <img
+                src={getLogoFallbackUrl(settings.logoUrl)}
+                alt="DRAPE N GRACE emblem"
+                loading="lazy"
+                decoding="async"
+                onError={handleImageFallback(settings.logoUrl, 'thumb')}
+                className="w-20 h-20 rounded-full object-contain bg-[#FAF4EA] shadow-xs border border-[#C9B393]"
+              />
+            </picture>
+            <p className="text-[14.5px] tracking-[0.16em] uppercase text-[#462526] font-bold mb-3">
               The House of {settings.brandName}
             </p>
-            <h2 className="font-serif text-[36px] sm:text-[48px] font-bold text-[#2E1E19] leading-tight mb-5">
+            <h2 className="font-serif text-[39px] sm:text-[52px] font-bold text-[#1D100C] leading-tight mb-5">
               Effortless Grace in Every Silhouette
             </h2>
-            <p className="text-[17px] sm:text-[18.5px] text-[#3F2C26] font-medium leading-[1.78] text-balance">
+            <p className="text-[18px] sm:text-[19.5px] text-[#2B1A15] font-medium leading-[1.76] text-balance">
               {settings.aboutStory}
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
@@ -363,7 +396,7 @@ export function HomeView() {
 
       {/* 12. Genuine Customer Reviews (Zero fake testimonials!) */}
       {vis.reviews && (
-        <section className="w-full bg-[#F3E8D5] py-14 sm:py-16">
+        <section className="w-full bg-transparent py-14 sm:py-16">
           <div className="max-w-7xl mx-auto px-4 sm:px-8">
             <div className="text-center max-w-2xl mx-auto mb-10">
               <p className="text-[14px] tracking-[0.16em] uppercase text-[#5F3A3A] font-bold mb-1.5">

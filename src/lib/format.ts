@@ -1,3 +1,7 @@
+import type { CartItem } from '../types/store';
+
+export const FIXED_DELIVERY_CHARGE = 100;
+
 export function formatINR(amount: number): string {
   const safe = Number.isFinite(amount) ? Math.round(amount) : 0;
   return new Intl.NumberFormat('en-IN', {
@@ -7,15 +11,99 @@ export function formatINR(amount: number): string {
   }).format(safe);
 }
 
+/**
+ * Normalizes a configured WhatsApp Business number strictly from settings/input.
+ * Never invents or substitutes a phone number when empty.
+ */
 export function normalizeWhatsAppDigits(input: string): string {
   const digits = (input || '').replace(/[^\d]/g, '');
+  if (!digits) return '';
   if (digits.length === 10) return `91${digits}`;
-  return digits || '918368928480';
+  return digits;
 }
 
 export function buildWhatsAppLink(phoneInput: string, message: string): string {
   const digits = normalizeWhatsAppDigits(phoneInput);
+  if (!digits) return '';
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+}
+
+export interface WhatsAppOrderMessageInput {
+  orderNumber?: string;
+  customerName: string;
+  mobile: string;
+  addressLine: string;
+  city: string;
+  state: string;
+  pinCode: string;
+  landmark?: string;
+  items: CartItem[];
+  subtotal: number;
+  deliveryCharge: number;
+  totalAmount: number;
+}
+
+export function buildWhatsAppOrderMessage(input: WhatsAppOrderMessageInput): string {
+  const lines: string[] = [
+    'Hello! I want to place an order.',
+    '',
+    'ORDER BOOKING DETAILS',
+    ...(input.orderNumber ? [`Order Reference: ${input.orderNumber}`] : []),
+    'Order Type: Prepaid',
+    '',
+    'CUSTOMER DETAILS',
+    `Name: ${input.customerName.trim()}`,
+    `Mobile: ${input.mobile.trim()}`,
+    `Address: ${input.addressLine.trim()}`,
+    `City: ${input.city.trim()}`,
+    `State: ${input.state.trim()}`,
+    `PIN Code: ${input.pinCode.trim()}`,
+    `Landmark: ${input.landmark?.trim() || 'Not provided'}`,
+    '',
+    'PRODUCT DETAILS',
+  ];
+
+  if (input.items.length === 1) {
+    const item = input.items[0];
+    const variant = [item.size, item.color].filter(Boolean).join(' / ');
+    lines.push(
+      `Product: ${item.name}`,
+      `Product ID: ${item.sku || item.productId}`,
+      ...(variant ? [`Variant: ${variant}`] : []),
+      `Quantity: ${item.quantity}`,
+      `Product Price: ${formatINR(item.unitPrice)}`,
+      ...(item.quantity > 1 ? [`Subtotal: ${formatINR(input.subtotal)}`] : []),
+      `Delivery Charge: ${formatINR(input.deliveryCharge)}`,
+      `Total Payable: ${formatINR(input.totalAmount)}`
+    );
+  } else {
+    input.items.forEach((item, idx) => {
+      const variant = [item.size, item.color].filter(Boolean).join(' / ');
+      lines.push(
+        `${idx + 1}. ${item.name}`,
+        `   Product ID: ${item.sku || item.productId}`,
+        ...(variant ? [`   Variant: ${variant}`] : []),
+        `   Quantity: ${item.quantity} × ${formatINR(item.unitPrice)} = ${formatINR(item.unitPrice * item.quantity)}`
+      );
+    });
+    lines.push(
+      '',
+      `Subtotal: ${formatINR(input.subtotal)}`,
+      `Delivery Charge: ${formatINR(input.deliveryCharge)}`,
+      `Total Payable: ${formatINR(input.totalAmount)}`
+    );
+  }
+
+  lines.push(
+    '',
+    'Payment Method: Prepaid',
+    '',
+    'Please confirm my order and share the payment instructions.',
+    '',
+    'Thank you!'
+  );
+
+  return lines.join('\n');
 }
 
 export function safeExternalUrl(url: string): string {

@@ -6,7 +6,7 @@ import { buildWhatsAppLink, safeExternalUrl } from '../lib/format';
 export function AboutView() {
   const { settings, navigate } = useStore();
   return (
-    <div className="w-full bg-[#F3E8D5] py-12 sm:py-18 px-4 sm:px-8">
+    <div className="w-full bg-transparent py-12 sm:py-18 px-4 sm:px-8">
       <div className="max-w-4xl mx-auto space-y-10">
         <div className="text-center space-y-4">
           <img
@@ -95,7 +95,7 @@ export function ContactView() {
   };
 
   return (
-    <div className="w-full bg-[#F3E8D5] py-12 sm:py-16 px-4 sm:px-8">
+    <div className="w-full bg-transparent py-12 sm:py-16 px-4 sm:px-8">
       <div className="max-w-5xl mx-auto">
         <div className="mb-10">
           <p className="text-[13px] tracking-[0.16em] uppercase text-[#5F3A3A] font-bold mb-1.5">Get in Touch</p>
@@ -195,7 +195,7 @@ export function ShippingPolicyView() {
   const { settings } = useStore();
   const s = settings.shippingConfig;
   return (
-    <div className="w-full bg-[#F3E8D5] py-12 sm:py-16 px-4 sm:px-8">
+    <div className="w-full bg-transparent py-12 sm:py-16 px-4 sm:px-8">
       <div className="max-w-3xl mx-auto rounded-3xl bg-[#FAF4EA] border border-[#D8C5A7] p-8 sm:p-10 space-y-6">
         <p className="text-[12px] tracking-[0.14em] uppercase text-[#6B524A] font-medium">Shipping Policy</p>
         <h1 className="font-serif text-[36px] sm:text-[44px] font-semibold text-[#49352F] leading-tight">
@@ -209,8 +209,7 @@ export function ShippingPolicyView() {
           <section>
             <h2 className="font-serif text-2xl font-semibold text-[#49352F] mb-1">Shipping Charges</h2>
             <p className="tabular-nums">
-              {s.flatCharge === 0 ? 'Standard shipping is currently included unless configured otherwise in Website Settings.' : `Flat shipping fee: ₹${s.flatCharge}.`}
-              {s.freeAbove ? ` Free shipping on orders above ₹${s.freeAbove}.` : ''}
+              Flat delivery charge of ₹100 per order across India (applied once per order, not per item quantity).
             </p>
           </section>
           <section>
@@ -228,7 +227,7 @@ export function ReturnsPolicyView() {
   const { settings } = useStore();
   const r = settings.returnPolicy;
   return (
-    <div className="w-full bg-[#F3E8D5] py-12 sm:py-16 px-4 sm:px-8">
+    <div className="w-full bg-transparent py-12 sm:py-16 px-4 sm:px-8">
       <div className="max-w-3xl mx-auto rounded-3xl bg-[#FAF4EA] border border-[#D8C5A7] p-8 sm:p-10 space-y-6">
         <p className="text-[12px] tracking-[0.14em] uppercase text-[#6B524A] font-medium">Returns &amp; Exchanges</p>
         <h1 className="font-serif text-[36px] sm:text-[44px] font-semibold text-[#49352F] leading-tight">
@@ -260,7 +259,7 @@ export function ReturnsPolicyView() {
 export function PrivacyPolicyView() {
   const { settings } = useStore();
   return (
-    <div className="w-full bg-[#F3E8D5] py-12 sm:py-16 px-4 sm:px-8">
+    <div className="w-full bg-transparent py-12 sm:py-16 px-4 sm:px-8">
       <div className="max-w-3xl mx-auto rounded-3xl bg-[#FAF4EA] border border-[#D8C5A7] p-8 sm:p-10 space-y-5">
         <p className="text-[12px] tracking-[0.14em] uppercase text-[#6B524A] font-medium">Privacy &amp; Security</p>
         <h1 className="font-serif text-[36px] sm:text-[44px] font-semibold text-[#49352F]">Privacy Policy</h1>

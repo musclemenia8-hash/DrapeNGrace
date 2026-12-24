@@ -40,57 +40,50 @@ async function startServer() {
   app.disable('x-powered-by');
   app.use(express.json({ limit: '50mb' }));
 
-  // Serve admin-uploaded media assets
-  app.use('/uploads', express.static(UPLOADS_DIR, { maxAge: '7d' }));
+  // Serve admin-uploaded media and multi-resolution optimized image derivatives with strong caching
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    next();
+  });
+  app.use(
+    '/uploads',
+    express.static(UPLOADS_DIR, {
+      maxAge: '7d',
+      etag: true,
+      lastModified: true,
+    })
+  );
+  app.use(
+    '/assets/opt',
+    express.static(path.resolve(__dirname, 'public', 'assets', 'opt'), {
+      maxAge: '365d',
+      immutable: true,
+      etag: true,
+      lastModified: true,
+      setHeaders(res) {
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      },
+    })
+  );
+  app.use(
+    '/assets',
+    express.static(path.resolve(__dirname, 'public', 'assets'), {
+      maxAge: '7d',
+      etag: true,
+      lastModified: true,
+      setHeaders(res) {
+        res.setHeader('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400');
+      },
+    })
+  );
 
-  // WESTRO payment gateway configuration status (never exposes secrets)
+  // Prepaid order booking configuration status (WhatsApp-based coordination, no external gateway secrets)
   app.get('/api/payments/status', (_req: Request, res: Response) => {
-    const westroReady = Boolean(process.env.WESTRO_MERCHANT_ID && process.env.WESTRO_API_KEY);
     res.json({
-      provider: 'WESTRO',
-      westroReady,
-      liveGatewayEnabled: westroReady,
+      provider: 'WHATSAPP_PREPAID',
+      deliveryCharge: 100,
       codAllowed: false,
       policy: 'PREPAID_ONLY',
-    });
-  });
-
-  // WESTRO prepaid payment initiation (returns honest configuration notice when credentials are absent)
-  app.post('/api/payments/create-order', (req: Request, res: Response) => {
-    const { amount, orderNumber, method } = req.body ?? {};
-    const numAmount = Number(amount);
-    if (!Number.isFinite(numAmount) || numAmount <= 0 || numAmount > 5000000) {
-      res.status(400).json({ error: 'Invalid order amount.' });
-      return;
-    }
-    if (method === 'cod' || method === 'cash_on_delivery') {
-      res.status(400).json({ error: 'Cash on Delivery is not available. Prepaid orders via WESTRO only.' });
-      return;
-    }
-    if (method && method !== 'prepaid_westro') {
-      res.status(400).json({ error: 'Only WESTRO prepaid payment is supported.' });
-      return;
-    }
-    const westroReady = Boolean(process.env.WESTRO_MERCHANT_ID && process.env.WESTRO_API_KEY);
-
-    if (!westroReady) {
-      res.status(200).json({
-        provider: 'WESTRO',
-        gatewayConfigured: false,
-        paymentStatus: 'awaiting_gateway_setup',
-        orderNumber: String(orderNumber || ''),
-        message:
-          'WESTRO merchant payment credentials are not connected yet. Your order request has been saved as awaiting WESTRO payment verification — no payment has been charged.',
-      });
-      return;
-    }
-
-    res.status(200).json({
-      provider: 'WESTRO',
-      gatewayConfigured: true,
-      paymentStatus: 'pending_verification',
-      orderNumber: String(orderNumber || ''),
-      message: 'Complete prepaid payment verification through WESTRO.',
     });
   });
 
@@ -267,7 +260,23 @@ Rules:
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(__dirname, 'dist');
-    app.use(express.static(distDir));
+    app.use(
+      '/assets',
+      express.static(path.join(distDir, 'assets'), {
+        maxAge: '365d',
+        immutable: true,
+      })
+    );
+    app.use(
+      express.static(distDir, {
+        maxAge: '1d',
+        setHeaders(res, filePath) {
+          if (filePath.endsWith('.html')) {
+            res.setHeader('Cache-Control', 'no-cache');
+          }
+        },
+      })
+    );
     app.get('*', (_req: Request, res: Response) => {
       res.sendFile(path.join(distDir, 'index.html'));
     });

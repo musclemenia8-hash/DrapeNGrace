@@ -1,61 +1,76 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { Eye, Heart, ShoppingBag } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { calculateDiscountPercent, formatINR } from '../lib/format';
+import { useNetworkQuality } from '../hooks/useNetworkQuality';
+import { OptimizedImage } from './OptimizedImage';
 import type { Product } from '../types/store';
 
 interface ProductCardProps {
   product: Product;
-  showBeigeRoseBase?: boolean;
+  priority?: boolean;
 }
 
-export function ProductCard({ product }: ProductCardProps) {
+export const ProductCard = memo(function ProductCard({ product, priority = false }: ProductCardProps) {
   const { navigate, isWishlisted, toggleWishlist, setQuickViewProduct, addToCart } = useStore();
+  const { allowPrefetch, preferCompactImages } = useNetworkQuality();
   const [hovered, setHovered] = useState(false);
 
   const wishlisted = isWishlisted(product.id);
   const secondaryImage = product.images[1] || product.primaryImage;
-  const activeImg = hovered && secondaryImage !== product.primaryImage ? secondaryImage : product.primaryImage;
+  const activeOriginal =
+    hovered && allowPrefetch && secondaryImage !== product.primaryImage
+      ? secondaryImage
+      : product.primaryImage;
+  const altText = product.imageAlt || `${product.name} — DRAPE N GRACE`;
+
   const discountPct = calculateDiscountPercent(product.originalPrice, product.sellingPrice);
+  const savings =
+    product.originalPrice && product.originalPrice > product.sellingPrice && product.sellingPrice > 0
+      ? Math.round(product.originalPrice - product.sellingPrice)
+      : null;
+
   const isPricePending = Boolean(product.pricePending) || product.sellingPrice <= 0;
   const isSizePending = Boolean(product.sizePending) || product.sizes.length === 0;
   const canPurchase = product.available && product.stock > 0 && !isPricePending && !isSizePending;
 
   return (
     <article
-      className="group flex flex-col h-full transition-transform duration-200 hover:-translate-y-0.5"
+      className="group flex flex-col h-full transition-transform duration-300 ease-out hover:-translate-y-1"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
-      {/* Unified luxury card frame with luminous Shining Peach bottom info panel */}
-      <div className="flex flex-col h-full rounded-2xl overflow-hidden border border-[#E7AE8E]/80 shadow-[0_10px_24px_rgba(120,66,42,0.14)] bg-[#F9C2A2]">
-        {/* Untouched high-quality Image Frame */}
-        <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#D8C5A7]">
+      {/* Unified luxury card frame with darker peach-pink / blush-pink bottom info panel */}
+      <div className="flex flex-col h-full rounded-2xl overflow-hidden border border-[#D4A1A7] shadow-[0_10px_26px_rgba(128,74,84,0.16)] hover:shadow-[0_16px_34px_rgba(128,74,84,0.24)] transition-shadow duration-300 bg-[#EBC0C3]">
+        {/* Crisp portrait image frame (zero CLS via explicit aspect-[3/4]) */}
+        <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#FAF2F2]">
           <button
             type="button"
             onClick={() => navigate('product', { productId: product.id })}
             aria-label={`View ${product.name}`}
-            className="w-full h-full block cursor-pointer"
+            className="w-full h-full block cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A2B2C]"
           >
-            <img
-              src={activeImg}
-              alt={product.name}
-              loading="lazy"
-              decoding="async"
-              className="w-full h-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+            <OptimizedImage
+              src={activeOriginal}
+              alt={altText}
+              variant={preferCompactImages ? 'xs' : 'thumb'}
+              compactOnly={preferCompactImages}
+              sizes="(max-width: 640px) 46vw, (max-width: 1024px) 45vw, 31vw"
+              priority={priority}
+              className="w-full h-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.035]"
             />
           </button>
 
-          {/* Wishlist & Quick View affordances */}
-          <div className="absolute top-3 right-3 flex flex-col gap-2">
+          {/* Interactive Wishlist & Quick View buttons */}
+          <div className="absolute top-2.5 right-2.5 sm:top-3 sm:right-3 flex flex-col gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => toggleWishlist(product.id)}
               aria-label={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
-              className={`w-9 h-9 rounded-full flex items-center justify-center backdrop-blur-sm transition-colors cursor-pointer shadow-sm ${
+              className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center backdrop-blur-sm transition-colors cursor-pointer shadow-sm ${
                 wishlisted
-                  ? 'bg-[#3B211B] text-[#FFF4EA] border border-[#FFF4EA]/35'
-                  : 'bg-[#FAF4EA]/95 text-[#2A1813] hover:bg-[#FFFFFF]'
+                  ? 'bg-[#4A2B2C] text-[#FBECEF] border border-[#FBECEF]/45'
+                  : 'bg-[#FBECEF]/92 text-[#2A1813] border border-[#D7AEB5]/70 hover:bg-[#FFFFFF]'
               }`}
             >
               <Heart className="w-4 h-4" fill={wishlisted ? 'currentColor' : 'none'} strokeWidth={2} />
@@ -64,46 +79,60 @@ export function ProductCard({ product }: ProductCardProps) {
               type="button"
               onClick={() => setQuickViewProduct(product)}
               aria-label={`Quick view ${product.name}`}
-              className="w-9 h-9 rounded-full bg-[#FAF4EA]/95 text-[#2A1813] hover:bg-[#FFFFFF] backdrop-blur-sm flex items-center justify-center transition-colors cursor-pointer shadow-sm"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#FBECEF]/92 text-[#2A1813] border border-[#D7AEB5]/70 hover:bg-[#FFFFFF] backdrop-blur-sm flex items-center justify-center transition-colors cursor-pointer shadow-sm"
             >
               <Eye className="w-4 h-4" strokeWidth={2} />
             </button>
           </div>
         </div>
 
-        {/* Luminous Shining Peach Bottom Information Area */}
-        <div className="flex-1 flex flex-col bg-gradient-to-br from-[#FFEBDD] via-[#FFD8BE] to-[#F9C2A2] px-3.5 sm:px-5 pt-4 pb-4 sm:pb-5 border-t border-[#FFF2E8]">
-          <p className="text-[12px] sm:text-[13.5px] font-semibold text-[#6E3B2B] tracking-[0.04em] tabular-nums mb-1.5 line-clamp-1">
-            {product.sku} <span aria-hidden="true">·</span> {product.category}
+        {/* Refined Darker Peach-Pink / Blush-Pink Information Panel */}
+        <div className="dusty-rose-panel flex-1 flex flex-col px-3.5 sm:px-5 pt-4 sm:pt-5 pb-4 sm:pb-5 border-t border-[#DDAEB0]/85">
+          <p className="relative z-10 text-[12.5px] sm:text-[14px] font-semibold text-[#452425] tracking-[0.03em] tabular-nums mb-1 line-clamp-1">
+            {product.sku} <span aria-hidden="true">·</span> {product.productType || product.category}
           </p>
 
           <button
             type="button"
             onClick={() => navigate('product', { productId: product.id })}
-            className="text-left cursor-pointer"
+            className="relative z-10 text-left cursor-pointer focus-visible:outline-none focus-visible:underline"
           >
-            <h3 className="font-serif text-[20px] sm:text-[23.5px] font-bold text-[#2A1813] leading-[1.2] tracking-[0.008em] line-clamp-2 group-hover:underline decoration-[#6E3B2B]/65 underline-offset-4">
+            <h3 className="font-serif text-[21px] sm:text-[25px] font-bold text-[#1D0F0C] leading-[1.15] tracking-[0.008em] line-clamp-2 group-hover:underline decoration-[#452425]/70 underline-offset-4">
               {product.name}
             </h3>
           </button>
 
-          <div className="mt-2.5 flex flex-wrap items-baseline gap-2 tabular-nums">
+          {/* Compact one-line visual highlight for quick scanning on desktop */}
+          {product.colors[0] && (
+            <p className="relative z-10 hidden sm:block mt-1 text-[13.5px] font-medium text-[#3B2123] line-clamp-1">
+              {product.colors[0]}
+              {product.subcategories?.[0] ? ` · ${product.subcategories[0]}` : ''}
+            </p>
+          )}
+
+          {/* Premium Price & Discount Summary */}
+          <div className="relative z-10 mt-2.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 tabular-nums">
             {isPricePending ? (
-              <span className="text-[15px] sm:text-[16.5px] font-bold text-[#6E3B2B] tracking-[0.02em]">
-                Price Pending
-              </span>
+              <>
+                <span className="text-[15.5px] sm:text-[17px] font-bold text-[#452425] tracking-[0.015em]">
+                  Price Pending
+                </span>
+                <span className="text-[12.5px] sm:text-[13.5px] font-medium text-[#4E2F31]">
+                  Enquire for details
+                </span>
+              </>
             ) : (
               <>
-                <span className="text-[18.5px] sm:text-[21px] font-bold text-[#241410] tracking-[0.01em]">
+                <span className="text-[19.5px] sm:text-[22.5px] font-bold text-[#180C09] tracking-[0.01em]">
                   {formatINR(product.sellingPrice)}
                 </span>
                 {product.originalPrice && product.originalPrice > product.sellingPrice && (
                   <>
-                    <span className="text-[13.5px] sm:text-[14.5px] text-[#7A4B3B] line-through">
+                    <span className="text-[14px] sm:text-[15.5px] text-[#553236] line-through">
                       {formatINR(product.originalPrice)}
                     </span>
                     {discountPct && (
-                      <span className="text-[12.5px] sm:text-[13.5px] font-bold text-[#7C2D1B]">
+                      <span className="text-[13px] sm:text-[14px] font-bold text-[#6E1A26]">
                         {discountPct}% off
                       </span>
                     )}
@@ -112,13 +141,19 @@ export function ProductCard({ product }: ProductCardProps) {
               </>
             )}
           </div>
+          {savings !== null && savings > 0 && (
+            <p className="relative z-10 text-[12.5px] sm:text-[13.5px] font-semibold text-[#4E1E26] tabular-nums mt-0.5">
+              You save {formatINR(savings)}
+            </p>
+          )}
 
-          <div className="mt-auto pt-4 flex items-center gap-2">
+          {/* Touch-friendly Actions */}
+          <div className="relative z-10 mt-auto pt-3.5 sm:pt-4 flex items-center gap-2">
             <button
               type="button"
               disabled={!canPurchase}
               onClick={() => addToCart(product, product.sizes[0] || 'Standard', product.colors[0])}
-              className="flex-1 min-w-0 h-10 sm:h-11 rounded-full bg-[#3B211B] text-[#FFF4EA] text-[13px] sm:text-[14px] font-bold tracking-[0.01em] flex items-center justify-center gap-1.5 hover:bg-[#2A1612] disabled:opacity-55 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap px-2.5 sm:px-3.5 shadow-xs"
+              className="flex-1 min-w-0 min-h-[44px] sm:h-11 rounded-full bg-[#2C1819] text-[#FCF4F4] text-[13.5px] sm:text-[15px] font-bold tracking-[0.01em] flex items-center justify-center gap-1.5 hover:bg-[#1D0F10] disabled:opacity-60 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap px-2.5 sm:px-3.5 shadow-xs"
             >
               <ShoppingBag className="w-3.5 h-3.5 shrink-0" strokeWidth={2.2} />
               {canPurchase ? (
@@ -135,7 +170,7 @@ export function ProductCard({ product }: ProductCardProps) {
             <button
               type="button"
               onClick={() => navigate('product', { productId: product.id })}
-              className="h-10 sm:h-11 px-3 sm:px-4 rounded-full border-[1.5px] border-[#6E3B2B]/70 text-[#2A1813] text-[13px] sm:text-[14px] font-semibold hover:bg-[#FFF2E8]/70 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="min-h-[44px] sm:h-11 px-3.5 sm:px-4 rounded-full border-[1.5px] border-[#452425]/80 text-[#1D0F0C] text-[13.5px] sm:text-[15px] font-semibold hover:bg-[#FCF4F4]/85 transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               View
             </button>
@@ -144,4 +179,4 @@ export function ProductCard({ product }: ProductCardProps) {
       </div>
     </article>
   );
-}
+});

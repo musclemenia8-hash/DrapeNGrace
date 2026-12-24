@@ -98,7 +98,7 @@
         "discountAmount": { "type": "number" },
         "shippingCharge": { "type": "number" },
         "totalAmount": { "type": "number" },
-        "paymentMethod": { "type": "string", "enum": ["prepaid_westro"] },
+        "paymentMethod": { "type": "string", "enum": ["prepaid_whatsapp"] },
         "paymentStatus": { "type": "string", "enum": ["awaiting_gateway_setup", "pending_verification", "paid", "failed", "refunded"] },
         "orderStatus": { "type": "string", "enum": ["pending_payment", "confirmed", "packed", "shipped", "delivered", "return_requested", "cancelled"] },
         "trackingNote": { "type": "string", "maxLength": 300 },

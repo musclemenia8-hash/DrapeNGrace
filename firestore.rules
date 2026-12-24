@@ -76,7 +76,7 @@ service cloud.firestore {
         && data.state is string && data.state.size() >= 2 && data.state.size() <= 80
         && data.pinCode is string && data.pinCode.size() >= 4 && data.pinCode.size() <= 12
         && data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 5000000
-        && data.paymentMethod == 'prepaid_westro'
+        && data.paymentMethod == 'prepaid_whatsapp'
         && data.paymentStatus in ['awaiting_gateway_setup', 'pending_verification', 'paid', 'failed', 'refunded']
         && data.orderStatus in ['pending_payment', 'confirmed', 'packed', 'shipped', 'delivered', 'return_requested', 'cancelled']
         && (!('items' in data) || (data.items is list && data.items.size() <= 30))

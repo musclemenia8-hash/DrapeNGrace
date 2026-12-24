@@ -1,9 +1,13 @@
 import { MessageCircle, Facebook, Instagram } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { buildWhatsAppLink, safeExternalUrl } from '../lib/format';
+import { getFullUrl, getLogoFallbackUrl, getLogoWebpUrl, handleImageFallback } from '../lib/imageUrl';
+import { useNetworkQuality } from '../hooks/useNetworkQuality';
+import { OptimizedImage } from './OptimizedImage';
 
 export function Footer() {
   const { settings, navigate } = useStore();
+  const { allowVideoAutoplay, isPageVisible } = useNetworkQuality();
   const waHref = buildWhatsAppLink(
     settings.whatsappNumber,
     'Hello Drape N Grace, I have an enquiry about your products.'
@@ -28,30 +32,34 @@ export function Footer() {
               className="flex items-center gap-3.5 cursor-pointer text-left"
             >
               <div className="w-16 h-16 rounded-full bg-[#FAF4EA] border border-[#B0926B] p-0.5 shrink-0 shadow-[0_3px_10px_rgba(46,30,25,0.16)] overflow-hidden flex items-center justify-center">
-                <img
-                  src={settings.logoUrl}
-                  alt="DRAPE N GRACE logo"
-                  decoding="async"
-                  loading="lazy"
-                  className="w-full h-full rounded-full object-contain"
-                />
+                <picture className="w-full h-full block">
+                  <source type="image/webp" srcSet={getLogoWebpUrl(settings.logoUrl)} />
+                  <img
+                    src={getLogoFallbackUrl(settings.logoUrl)}
+                    alt="DRAPE N GRACE logo"
+                    decoding="async"
+                    loading="lazy"
+                    onError={handleImageFallback(settings.logoUrl, 'thumb')}
+                    className="w-full h-full rounded-full object-contain"
+                  />
+                </picture>
               </div>
-              <span className="font-serif text-[25px] font-bold tracking-[0.06em] text-[#2E1E19] whitespace-nowrap leading-none">
+              <span className="font-serif text-[26.5px] font-bold tracking-[0.06em] text-[#1D100C] whitespace-nowrap leading-none">
                 {settings.brandName}
               </span>
             </button>
-            <p className="text-[15.5px] text-[#4A342C] leading-relaxed font-medium">
+            <p className="text-[16.5px] text-[#33201A] leading-relaxed font-medium">
               Timeless Indian ethnic fashion crafted for elegance, poise, and everyday grace.
             </p>
-            <p className="text-[14px] font-semibold text-[#6E3B2B]">
-              Pan India Delivery · 14 Days Return &amp; Exchange · WESTRO Prepaid
+            <p className="text-[14.5px] font-semibold text-[#4B2627]">
+              Pan India Delivery (₹100 Flat) · 14 Days Return &amp; Exchange · Prepaid via WhatsApp
             </p>
           </div>
 
           {/* Shop */}
           <div className="md:col-span-2">
-            <h3 className="font-serif text-[24px] font-bold text-[#2E1E19] mb-4">Collections</h3>
-            <ul className="space-y-2.5 text-[15.5px] font-medium text-[#3A2721]">
+            <h3 className="font-serif text-[25.5px] font-bold text-[#1D100C] mb-4">Collections</h3>
+            <ul className="space-y-2.5 text-[16.5px] font-medium text-[#2A1813]">
               <li>
                 <button type="button" onClick={() => navigate('shop', { category: 'All' })} className="hover:text-[#6E3B2B] hover:underline cursor-pointer">
                   All Products
@@ -68,6 +76,11 @@ export function Footer() {
                 </button>
               </li>
               <li>
+                <button type="button" onClick={() => navigate('shop', { category: 'SAREES' })} className="hover:text-[#6E3B2B] hover:underline cursor-pointer">
+                  Sarees
+                </button>
+              </li>
+              <li>
                 <button type="button" onClick={() => navigate('shop', { category: 'New Arrivals' })} className="hover:text-[#6E3B2B] hover:underline cursor-pointer">
                   New Arrivals
                 </button>
@@ -77,13 +90,18 @@ export function Footer() {
                   Trending Collection
                 </button>
               </li>
+              <li>
+                <button type="button" onClick={() => navigate('shop', { category: 'CUSTOMIZED PRODUCTS' })} className="hover:text-[#6E3B2B] hover:underline cursor-pointer">
+                  CUSTOMIZED PRODUCTS
+                </button>
+              </li>
             </ul>
           </div>
 
           {/* Information */}
           <div className="md:col-span-2">
-            <h3 className="font-serif text-[24px] font-bold text-[#2E1E19] mb-4">Customer Care</h3>
-            <ul className="space-y-2.5 text-[15.5px] font-medium text-[#3A2721]">
+            <h3 className="font-serif text-[25.5px] font-bold text-[#1D100C] mb-4">Customer Care</h3>
+            <ul className="space-y-2.5 text-[16.5px] font-medium text-[#2A1813]">
               <li>
                 <button type="button" onClick={() => navigate('about')} className="hover:text-[#6E3B2B] hover:underline cursor-pointer">
                   About Us
@@ -119,7 +137,7 @@ export function Footer() {
 
           {/* Contact & Social */}
           <div className="md:col-span-2 space-y-4">
-            <h3 className="font-serif text-[24px] font-bold text-[#2E1E19]">Connect</h3>
+            <h3 className="font-serif text-[25.5px] font-bold text-[#1D100C]">Connect</h3>
             <a
               href={waHref}
               target="_blank"
@@ -162,16 +180,27 @@ export function Footer() {
           {footerSlide?.videoUrl && (
             <div className="md:col-span-3">
               <div className="relative rounded-2xl overflow-hidden border border-[#B0926B]/80 bg-[#2E1E19] shadow-[0_8px_22px_rgba(46,30,25,0.2)] aspect-video max-h-[190px] w-full">
-                <video
-                  src={footerSlide.videoUrl}
-                  poster={footerSlide.posterUrl}
-                  muted
-                  loop
-                  autoPlay
-                  playsInline
-                  preload="none"
-                  className="w-full h-full object-cover"
-                />
+                {allowVideoAutoplay && isPageVisible ? (
+                  <video
+                    src={footerSlide.videoUrl}
+                    poster={getFullUrl(footerSlide.posterUrl)}
+                    muted
+                    loop
+                    autoPlay
+                    playsInline
+                    preload="none"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <OptimizedImage
+                    src={footerSlide.posterUrl}
+                    alt="Shop Festive collection"
+                    variant="thumb"
+                    compactOnly
+                    sizes="(max-width: 768px) 92vw, 320px"
+                    className="w-full h-full object-cover object-top"
+                  />
+                )}
                 <div className="absolute inset-0 bg-gradient-to-t from-[#241612]/65 via-transparent to-transparent pointer-events-none" />
                 <button
                   type="button"
@@ -188,7 +217,7 @@ export function Footer() {
         <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[14px] font-medium text-[#4A342C]">
           <p>© {new Date().getFullYear()} {settings.brandName}. All rights reserved.</p>
           <div className="flex items-center gap-4">
-            <span>Prepaid via WESTRO</span>
+            <span>Prepaid via WhatsApp</span>
             <button
               type="button"
               onClick={() => navigate('admin')}

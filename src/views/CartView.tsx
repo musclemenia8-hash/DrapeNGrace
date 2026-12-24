@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { formatINR } from '../lib/format';
+import { FIXED_DELIVERY_CHARGE, formatINR } from '../lib/format';
+import { getXsJpgUrl, getXsUrl, handleImageFallback } from '../lib/imageUrl';
 
 export function CartView() {
-  const { cart, cartSubtotal, discounts, settings, updateCartQty, removeFromCart, navigate, notify } = useStore();
+  const { cart, cartSubtotal, discounts, updateCartQty, removeFromCart, startCartCheckout, navigate, notify } = useStore();
   const [couponInput, setCouponInput] = useState('');
   const [appliedCode, setAppliedCode] = useState<string>('');
 
@@ -17,12 +18,7 @@ export function CartView() {
       : Math.min(cartSubtotal, activeDiscount.value)
     : 0;
 
-  const shippingCharge =
-    cart.length === 0
-      ? 0
-      : settings.shippingConfig.freeAbove !== null && cartSubtotal >= settings.shippingConfig.freeAbove
-      ? 0
-      : settings.shippingConfig.flatCharge || 0;
+  const shippingCharge = cart.length === 0 ? 0 : FIXED_DELIVERY_CHARGE;
 
   const payableTotal = Math.max(0, cartSubtotal - discountAmount + shippingCharge);
 
@@ -44,7 +40,7 @@ export function CartView() {
 
   if (cart.length === 0) {
     return (
-      <div className="w-full bg-[#F3E8D5] min-h-[65vh] flex items-center justify-center px-5 py-16">
+      <div className="w-full bg-transparent min-h-[65vh] flex items-center justify-center px-5 py-16">
         <div className="max-w-md w-full rounded-3xl bg-[#FAF4EA] border border-[#D8C5A7] p-10 text-center">
           <ShoppingBag className="w-12 h-12 text-[#967268] mx-auto mb-4" strokeWidth={1.5} />
           <h1 className="font-serif text-3xl font-semibold text-[#49352F] mb-2">Your shopping bag is empty</h1>
@@ -64,7 +60,7 @@ export function CartView() {
   }
 
   return (
-    <div className="w-full bg-[#F3E8D5] min-h-[70vh] py-10 sm:py-14">
+    <div className="w-full bg-transparent min-h-[70vh] py-10 sm:py-14">
       <div className="max-w-6xl mx-auto px-4 sm:px-8">
         <h1 className="font-serif text-[36px] sm:text-[44px] font-semibold text-[#49352F] mb-8">
           Shopping Bag
@@ -81,9 +77,19 @@ export function CartView() {
                 <button
                   type="button"
                   onClick={() => navigate('product', { productId: item.productId })}
-                  className="w-24 sm:w-28 aspect-[3/4] rounded-xl overflow-hidden bg-[#E8DCC7] shrink-0 cursor-pointer"
+                  className="w-24 sm:w-28 aspect-[3/4] rounded-xl overflow-hidden bg-[#F7EAEA] shrink-0 cursor-pointer"
                 >
-                  <img src={item.image} alt={item.name} className="w-full h-full object-cover object-top" />
+                  <picture className="w-full h-full block">
+                    <source type="image/webp" srcSet={getXsUrl(item.image)} />
+                    <img
+                      src={getXsJpgUrl(item.image)}
+                      alt={item.name}
+                      loading="lazy"
+                      decoding="async"
+                      onError={handleImageFallback(item.image, 'xs')}
+                      className="w-full h-full object-cover object-top"
+                    />
+                  </picture>
                 </button>
 
                 <div className="flex-1 flex flex-col min-w-0">
@@ -179,9 +185,9 @@ export function CartView() {
                 </div>
               )}
               <div className="flex justify-between">
-                <dt className="text-[#6B524A]">Shipping (Pan India)</dt>
+                <dt className="text-[#6B524A]">Delivery Charge</dt>
                 <dd className="font-medium tabular-nums">
-                  {shippingCharge === 0 ? 'Included' : formatINR(shippingCharge)}
+                  {formatINR(shippingCharge)}
                 </dd>
               </div>
               <div className="flex justify-between pt-3 border-t border-[#E8DCC7] text-[17px] font-semibold">
@@ -192,14 +198,14 @@ export function CartView() {
 
             <button
               type="button"
-              onClick={() => navigate('checkout')}
+              onClick={startCartCheckout}
               className="w-full h-12 rounded-full bg-[#3B211B] text-[#FFF4EA] text-[15.5px] font-bold hover:bg-[#2A1612] transition-colors cursor-pointer"
             >
-              Proceed to Prepaid Checkout
+              Proceed to Checkout
             </button>
 
             <p className="text-[13px] text-[#543C34] text-center leading-relaxed">
-              Prepaid via WESTRO only · Cash on Delivery is not available. 14 days return &amp; exchange policy.
+              Prepaid orders via WhatsApp · Flat ₹100 delivery per order · 14 days return &amp; exchange policy.
             </p>
           </aside>
         </div>

@@ -1,0 +1,429 @@
+{
+  "project": "Drape & Grace — Saree Batch Upload",
+  "category": "SAREES",
+  "subcategoryOrganizationStarted": false,
+  "pricingOrSizingStarted": false,
+  "firebaseProjectId": "qualified-arcanum-gc43l",
+  "firestoreDatabaseId": "ai-studio-drapengraceluxur-11f02317-c6c6-4f88-b336-047f03475736",
+  "storageBucket": "qualified-arcanum-gc43l.firebasestorage.app",
+  "codeSeriesPrefix": "SAREE-",
+  "namingSeries": "D&G Saree XX",
+  "targetTotal": 21,
+  "nextAvailableSareeNumber": 20,
+  "totalUniqueSareesUploadedToWebsite": 19,
+  "totalUniqueSareesConfirmedInFirebase": 0,
+  "remainingToReachTarget": 2,
+  "suitCatalogUntouched": 20,
+  "totalStorefrontProducts": 39,
+  "batches": {
+    "batch_01": {
+      "receivedAt": "2026-12-23T21:46:55-08:00",
+      "resubmittedIdenticalBatchAt": "2026-12-23T22:45:34-08:00",
+      "reSubmittedBatchDetected": true,
+      "totalImagesReceived": 20,
+      "individualSareesIdentified": 5,
+      "newSareesStaged": 5,
+      "alreadyExistingSareesSkipped": 0,
+      "duplicatesCreated": 0,
+      "duplicateProductsDetected": 0,
+      "category": "SAREES",
+      "status": "active",
+      "firebaseSaveStatus": "PENDING_ADMIN_UPLOAD_IN_DASHBOARD",
+      "items": [
+        {
+          "id": "saree-001",
+          "sku": "SAREE-001",
+          "name": "D&G Saree 01",
+          "category": "SAREES",
+          "status": "active",
+          "productType": "Saree",
+          "storageFolder": "products/sarees/SAREE-001/",
+          "visualGroupingNote": "Red & black ombre sheer saree, black blouse, sage green paneled wall",
+          "photoCount": 4,
+          "originalImages": [
+            "/assets/aistudio/1798090167759_8e0c8c85.png",
+            "/assets/aistudio/1798090167834_eee984a4.png",
+            "/assets/aistudio/1798090167795_520c40b8.png",
+            "/assets/aistudio/1798090167877_26268f53.png"
+          ],
+          "duplicateNote": "1798090167759_8e0c8c85.png (2.0M) and 1798090167877_26268f53.png (1.8M) are visually near-identical standing shots with different file encodings; both originals preserved."
+        },
+        {
+          "id": "saree-002",
+          "sku": "SAREE-002",
+          "name": "D&G Saree 02",
+          "category": "SAREES",
+          "status": "active",
+          "productType": "Saree",
+          "storageFolder": "products/sarees/SAREE-002/",
+          "visualGroupingNote": "Yellow sheer saree with pink-and-red circular scalloped border & pink patterned sleeveless blouse (indoor studio)",
+          "photoCount": 4,
+          "originalImages": [
+            "/assets/aistudio/1798090167182_4a8f2224.png",
+            "/assets/aistudio/1798090167299_c3a3901c.png",
+            "/assets/aistudio/1798090167232_e16b5869.png",
+            "/assets/aistudio/1798090167146_cc3c4be7.png"
+          ],
+          "duplicateNote": "Similar yellow/pink-blouse theme to archived removed baseline DNG-SR-001, but visually distinct: different border craft (scalloped disc/coin border vs multi-color round sequins), indoor studio setting, and different model/styling."
+        },
+        {
+          "id": "saree-003",
+          "sku": "SAREE-003",
+          "name": "D&G Saree 03",
+          "category": "SAREES",
+          "status": "active",
+          "productType": "Saree",
+          "storageFolder": "products/sarees/SAREE-003/",
+          "visualGroupingNote": "Royal blue sheer saree with white pearl border & pearl butterfly motifs, maroon sleeveless blouse",
+          "photoCount": 4,
+          "originalImages": [
+            "/assets/aistudio/1798090167088_9fd6aff2.png",
+            "/assets/aistudio/1798090167068_af31a672.png",
+            "/assets/aistudio/1798090167049_8e7b540c.png",
+            "/assets/aistudio/1798090167028_7798ae9d.png"
+          ],
+          "duplicateNote": "No duplicate detected."
+        },
+        {
+          "id": "saree-004",
+          "sku": "SAREE-004",
+          "name": "D&G Saree 04",
+          "category": "SAREES",
+          "status": "active",
+          "productType": "Saree",
+          "storageFolder": "products/sarees/SAREE-004/",
+          "visualGroupingNote": "Red sheer saree with small silver leaf/floral motifs & thin rhinestone border, red short-sleeve square-neck blouse",
+          "photoCount": 4,
+          "originalImages": [
+            "/assets/aistudio/1798090167436_f04f1c78.png",
+            "/assets/aistudio/1798090167506_1eb3eb06.png",
+            "/assets/aistudio/1798090167575_3e14aa6e.png",
+            "/assets/aistudio/1798090167368_0ed08598.png"
+          ],
+          "duplicateNote": "No duplicate detected."
+        },
+        {
+          "id": "saree-005",
+          "sku": "SAREE-005",
+          "name": "D&G Saree 05",
+          "category": "SAREES",
+          "status": "active",
+          "productType": "Saree",
+          "storageFolder": "products/sarees/SAREE-005/",
+          "visualGroupingNote": "Hot pink sheer saree with small silver/white butterfly motifs & thin silver border, pink geometric embroidered blouse",
+          "photoCount": 4,
+          "originalImages": [
+            "/assets/aistudio/1798090167663_e58eaae7.png",
+            "/assets/aistudio/1798090167693_6df39369.png",
+            "/assets/aistudio/1798090167728_f41faca4.png",
+            "/assets/aistudio/1798090167630_9234fd3e.png"
+          ],
+          "duplicateNote": "All 4 photos verified distinct (1798090167663 looks right; 1798090167693 looks left; 1798090167728 seated; 1798090167630 close-up)."
+        }
+      ]
+    },
+    "batch_02": {
+      "receivedAt": "2026-12-23T23:03:13-08:00",
+      "totalImagesReceived": 16,
+      "individualSareesIdentified": 5,
+      "newSareesStaged": 5,
+      "alreadyExistingSareesSkipped": 0,
+      "duplicatesCreated": 0,
+      "duplicateProductsDetected": 0,
+      "category": "SAREES",
+      "status": "active",
+      "firebaseSaveStatus": "PENDING_ADMIN_UPLOAD_IN_DASHBOARD",
+      "items": [
+        {
+          "id": "saree-006",
+          "sku": "SAREE-006",
+          "name": "D&G Saree 06",
+          "category": "SAREES",
+          "status": "active",
+          "productType": "Saree",
+          "storageFolder": "products/sarees/SAREE-006/",
+          "visualGroupingNote": "Magenta/pink saree with white zig-zag pattern & gold zari pallu",
+          "photoCount": 4,
+          "originalImages": [
+            "/assets/aistudio/1798090168262_728cc0ab.png",
+            "/assets/aistudio/1798090168223_f05270f3.png",
+            "/assets/aistudio/1798090168300_b50c7886.png",
+            "/assets/aistudio/1798090168190_cad0500a.png"
+          ],
+          "duplicateNote": "All 4 photos verified distinct (standing front, standing looking left, seated, close-up portrait)."
+        },
+        {
+          "id": "saree-007",
+          "sku": "SAREE-007",
+          "name": "D&G Saree 07",
+          "category": "SAREES",
+          "status": "active",
+          "productType": "Saree",
+          "storageFolder": "products/sarees/SAREE-007/",
+          "visualGroupingNote": "White & bright cyan/turquoise ombre sheer saree with scattered mirror embellishments",
+          "photoCount": 3,
+          "originalImages": [
+            "/assets/aistudio/1798090168021_d822e1e5.png",
+            "/assets/aistudio/1798090167976_9dfb85f8.png",
+            "/assets/aistudio/1798090167926_2c106c09.png"
+          ],
+          "duplicateNote": "All 3 photos verified distinct (full standing, seated, close-up portrait)."
+        },
+        {
+          "id": "saree-008",
+          "sku": "SAREE-008",
+          "name": "D&G Saree 08",
+          "category": "SAREES",
+          "status": "active",
+          "productType": "Saree",
+          "storageFolder": "products/sarees/SAREE-008/",
+          "visualGroupingNote": "Navy blue dot-patterned saree with gold floral embroidered border & motifs",
+          "photoCount": 3,
+          "originalImages": [
+            "/assets/aistudio/1798090168397_8cb6d9f9.png",
+            "/assets/aistudio/1798090168346_094953b3.png",
+            "/assets/aistudio/1798090168444_48b6798a.png"
+          ],
+          "duplicateNote": "1798090168397_8cb6d9f9.png (2.28 MB) and 1798090168444_48b6798a.png (2.33 MB) are visually near-identical medium portraits with different file encodings; both originals preserved."
+        },
+        {
+          "id": "saree-009",
+          "sku": "SAREE-009",
+          "name": "D&G Saree 09",
+          "category": "SAREES",
+          "status": "active",
+          "productType": "Saree",
+          "storageFolder": "products/sarees/SAREE-009/",
+          "visualGroupingNote": "Royal purple/violet patterned saree with diagonal stripes, floral pallu, pink tassels & pink patterned blouse",
+          "photoCount": 2,
+          "originalImages": [
+            "/assets/aistudio/1798090168117_17a4ed42.png",
+            "/assets/aistudio/1798090168155_dd99096e.png"
+          ],
+          "duplicateNote": "Both photos verified distinct (wider standing shot showing tassels, 3/4 portrait)."
+        },
+        {
+          "id": "saree-010",
+          "sku": "SAREE-010",
+          "name": "D&G Saree 10",
+          "category": "SAREES",
+          "status": "active",
+          "productType": "Saree",
+          "storageFolder": "products/sarees/SAREE-010/",
+          "visualGroupingNote": "Teal/peacock blue textured saree with scalloped gold embroidered border",
+          "photoCount": 4,
+          "originalImages": [
+            "/assets/aistudio/1798090168581_225a0327.png",
+            "/assets/aistudio/1798090168631_8a47b2bd.png",
+            "/assets/aistudio/1798090168535_45eabf37.png",
+            "/assets/aistudio/1798090168487_c35e7d69.png"
+          ],
+          "duplicateNote": "All 4 photos verified distinct (standing by wall, standing with plant, close-up with white flowers, close-up with pink flowers)."
+        }
+      ]
+    },
+    "batch_03": {
+      "receivedAt": "2026-12-23T23:17:29-08:00",
+      "totalImagesReceived": 20,
+      "individualSareesIdentified": 5,
+      "newSareesStaged": 5,
+      "alreadyExistingSareesSkipped": 0,
+      "duplicatesCreated": 0,
+      "duplicateProductsDetected": 0,
+      "category": "SAREES",
+      "status": "active",
+      "firebaseSaveStatus": "PENDING_ADMIN_UPLOAD_IN_DASHBOARD",
+      "items": [
+        {
+          "id": "saree-011",
+          "sku": "SAREE-011",
+          "name": "D&G Saree 11",
+          "category": "SAREES",
+          "status": "active",
+          "productType": "Saree",
+          "storageFolder": "products/sarees/SAREE-011/",
+          "visualGroupingNote": "Lime green saree with large magenta-pink radial sunburst motifs & pink patterned blouse",
+          "photoCount": 4,
+          "originalImages": [
+            "/assets/aistudio/1798090169037_763956e2.png",
+            "/assets/aistudio/1798090168990_149d7d4a.png",
+            "/assets/aistudio/1798090168943_a1abb067.png",
+            "/assets/aistudio/1798090168891_47013a67.png"
+          ],
+          "duplicateNote": "All 4 photos verified distinct (standing by pillar, standing by vase table, medium portrait, seated close-up)."
+        },
+        {
+          "id": "saree-012",
+          "sku": "SAREE-012",
+          "name": "D&G Saree 12",
+          "category": "SAREES",
+          "status": "active",
+          "productType": "Saree",
+          "storageFolder": "products/sarees/SAREE-012/",
+          "visualGroupingNote": "Royal blue saree with yellow diagonal stripes & yellow short-sleeve blouse",
+          "photoCount": 4,
+          "originalImages": [
+            "/assets/aistudio/1798090169544_610c8f31.png",
+            "/assets/aistudio/1798090169593_be337dc0.png",
+            "/assets/aistudio/1798090169496_724973c6.png",
+            "/assets/aistudio/1798090169448_0be314f5.png"
+          ],
+          "duplicateNote": "All 4 photos verified distinct (standing front, standing touching hair, seated chair, seated close-up)."
+        },
+        {
+          "id": "saree-013",
+          "sku": "SAREE-013",
+          "name": "D&G Saree 13",
+          "category": "SAREES",
+          "status": "active",
+          "productType": "Saree",
+          "storageFolder": "products/sarees/SAREE-013/",
+          "visualGroupingNote": "Ivory/off-white sheer saree with pink scalloped floral applique border & pink patterned blouse",
+          "photoCount": 4,
+          "originalImages": [
+            "/assets/aistudio/1798090169172_ae84533e.png",
+            "/assets/aistudio/1798090169126_bd0a907c.png",
+            "/assets/aistudio/1798090169217_dcee16f9.png",
+            "/assets/aistudio/1798090169081_918076c3.png"
+          ],
+          "duplicateNote": "All 4 photos verified distinct (full standing, 3/4 standing, seated, close-up portrait)."
+        },
+        {
+          "id": "saree-014",
+          "sku": "SAREE-014",
+          "name": "D&G Saree 14",
+          "category": "SAREES",
+          "status": "active",
+          "productType": "Saree",
+          "storageFolder": "products/sarees/SAREE-014/",
+          "visualGroupingNote": "Yellow saree with pink/purple circular medallion border & pink short-sleeve blouse",
+          "photoCount": 4,
+          "originalImages": [
+            "/assets/aistudio/1798090169403_451bcf4f.png",
+            "/assets/aistudio/1798090169262_0869aec1.png",
+            "/assets/aistudio/1798090169311_8f4a3061.png",
+            "/assets/aistudio/1798090169362_3b0eff22.png"
+          ],
+          "duplicateNote": "Visually distinct from D&G Saree 02 (different medallion border, short-sleeve blouse, sage wall). Note: 1798090169311_8f4a3061.png (2.23 MB) and 1798090169362_3b0eff22.png (2.37 MB) are visually near-identical 3/4 portraits with different encodings; both originals preserved."
+        },
+        {
+          "id": "saree-015",
+          "sku": "SAREE-015",
+          "name": "D&G Saree 15",
+          "category": "SAREES",
+          "status": "active",
+          "productType": "Saree",
+          "storageFolder": "products/sarees/SAREE-015/",
+          "visualGroupingNote": "Black saree with blue/red geometric block-print border & matching printed blouse",
+          "photoCount": 4,
+          "originalImages": [
+            "/assets/aistudio/1798090168839_3cb9807e.png",
+            "/assets/aistudio/1798090168788_44933aee.png",
+            "/assets/aistudio/1798090168734_0de485ec.png",
+            "/assets/aistudio/1798090168679_6bae4070.png"
+          ],
+          "duplicateNote": "All 4 photos verified distinct (full standing by table, medium portrait hand near chin, seated close-up, medium portrait looking up right)."
+        }
+      ]
+    },
+    "batch_04": {
+      "receivedAt": "2026-12-23T23:44:41-08:00",
+      "totalImagesReceived": 18,
+      "individualSareesIdentified": 5,
+      "newSareesStaged": 4,
+      "alreadyExistingSareesSkipped": 1,
+      "duplicatesCreated": 0,
+      "duplicateProductsDetected": 1,
+      "category": "SAREES",
+      "status": "active",
+      "firebaseSaveStatus": "PENDING_ADMIN_UPLOAD_IN_DASHBOARD",
+      "items": [
+        {
+          "id": "saree-016",
+          "sku": "SAREE-016",
+          "name": "D&G Saree 16",
+          "category": "SAREES",
+          "status": "active",
+          "productType": "Saree",
+          "storageFolder": "products/sarees/SAREE-016/",
+          "visualGroupingNote": "Bright yellow saree with silver/gold floral woven border & maroon/red short-sleeve blouse",
+          "photoCount": 4,
+          "originalImages": [
+            "/assets/aistudio/1798090170436_b749b0ec.png",
+            "/assets/aistudio/1798090170529_1e14b7e5.png",
+            "/assets/aistudio/1798090170484_c41667c5.png",
+            "/assets/aistudio/1798090170387_70a58722.png"
+          ],
+          "duplicateNote": "Visually distinct from D&G Saree 02 and D&G Saree 14 (silver/gold floral woven border & maroon blouse). All 4 photos distinct."
+        },
+        {
+          "id": "saree-017",
+          "sku": "SAREE-017",
+          "name": "D&G Saree 17",
+          "category": "SAREES",
+          "status": "active",
+          "productType": "Saree",
+          "storageFolder": "products/sarees/SAREE-017/",
+          "visualGroupingNote": "Deep purple saree with pink/white circular tie-dye spots, woven gold paisley motifs, wide gold border & pink brocade blouse",
+          "photoCount": 3,
+          "originalImages": [
+            "/assets/aistudio/1798090170160_a1c2664d.png",
+            "/assets/aistudio/1798090170208_cf7c43fd.png",
+            "/assets/aistudio/1798090170114_48562af1.png"
+          ],
+          "duplicateNote": "Visually distinct from D&G Saree 09 (tie-dye circles & woven paisleys vs diagonal stripes & tassels). All 3 photos distinct."
+        },
+        {
+          "id": "saree-018",
+          "sku": "SAREE-018",
+          "name": "D&G Saree 18",
+          "category": "SAREES",
+          "status": "active",
+          "productType": "Saree",
+          "storageFolder": "products/sarees/SAREE-018/",
+          "visualGroupingNote": "Black saree with circular floral-medallion prints, small orange dots, red piping, red tassels & red short-sleeve blouse",
+          "photoCount": 4,
+          "originalImages": [
+            "/assets/aistudio/1798090170027_694d8bd4.png",
+            "/assets/aistudio/1798090169994_b14e9fc8.png",
+            "/assets/aistudio/1798090170067_4555cec3.png",
+            "/assets/aistudio/1798090169963_9094922d.png"
+          ],
+          "duplicateNote": "Visually distinct from D&G Saree 15 (round medallion prints, orange dots & red blouse vs blue/red geometric block-print border & printed blouse). All 4 photos distinct."
+        },
+        {
+          "id": "saree-019",
+          "sku": "SAREE-019",
+          "name": "D&G Saree 19",
+          "category": "SAREES",
+          "status": "active",
+          "productType": "Saree",
+          "storageFolder": "products/sarees/SAREE-019/",
+          "visualGroupingNote": "Dusty mauve/pink sheer saree with blue/gold peacock embroidery & matching veil",
+          "photoCount": 3,
+          "originalImages": [
+            "/assets/aistudio/1798090170343_0fcae60f.png",
+            "/assets/aistudio/1798090170304_5a1e1691.png",
+            "/assets/aistudio/1798090170256_4e39d322.png"
+          ],
+          "duplicateNote": "Visually distinct from D&G Saree 05 and D&G Saree 06. All 3 photos distinct."
+        }
+      ],
+      "skippedDuplicates": [
+        {
+          "matchedExistingId": "saree-010",
+          "matchedExistingSku": "SAREE-010",
+          "matchedExistingName": "D&G Saree 10",
+          "reason": "Exact same teal/peacock blue self-textured saree, scalloped gold embroidered border, matching sleeveless blouse, model, earrings, and bracelet — photographed in a second cafe/restaurant setting. Skipped creating a duplicate product listing and preserved D&G Saree 10 unchanged.",
+          "photoCount": 4,
+          "images": [
+            "/assets/aistudio/1798090169905_f721ab99.png",
+            "/assets/aistudio/1798090169876_7bad5c41.png",
+            "/assets/aistudio/1798090169934_e361fdfd.png",
+            "/assets/aistudio/1798090169845_1b555de6.png"
+          ]
+        }
+      ]
+    }
+  }
+}
