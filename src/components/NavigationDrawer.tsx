@@ -15,6 +15,7 @@ export function NavigationDrawer() {
     { label: 'All Products', action: () => navigate('shop', { category: 'All', search: '' }), show: true },
     { label: 'Kurtis', action: () => navigate('shop', { category: 'Kurtis', search: '' }), show: hasVisibleCategory('Kurtis') },
     { label: 'Ethnic Wear', action: () => navigate('shop', { category: 'Ethnic Wear', search: '' }), show: hasVisibleCategory('Ethnic Wear') },
+    { label: 'SAREES', action: () => navigate('shop', { category: 'SAREES', search: '' }), show: hasVisibleCategory('SAREES') },
     { label: 'New Arrivals', action: () => navigate('shop', { category: 'New Arrivals', search: '' }), show: hasVisibleCategory('New Arrivals') },
     { label: 'Best Sellers', action: () => navigate('shop', { category: 'Best Sellers', search: '' }), show: hasVisibleCategory('Best Sellers') },
     { label: 'Trending Collection', action: () => navigate('shop', { category: 'Trending Collection', search: '' }), show: hasVisibleCategory('Trending Collection') },

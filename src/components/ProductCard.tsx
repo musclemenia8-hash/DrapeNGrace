@@ -17,6 +17,9 @@ export function ProductCard({ product }: ProductCardProps) {
   const secondaryImage = product.images[1] || product.primaryImage;
   const activeImg = hovered && secondaryImage !== product.primaryImage ? secondaryImage : product.primaryImage;
   const discountPct = calculateDiscountPercent(product.originalPrice, product.sellingPrice);
+  const isPricePending = Boolean(product.pricePending) || product.sellingPrice <= 0;
+  const isSizePending = Boolean(product.sizePending) || product.sizes.length === 0;
+  const canPurchase = product.available && product.stock > 0 && !isPricePending && !isSizePending;
 
   return (
     <article
@@ -85,18 +88,26 @@ export function ProductCard({ product }: ProductCardProps) {
           </button>
 
           <div className="mt-2.5 flex flex-wrap items-baseline gap-2 tabular-nums">
-            <span className="text-[18.5px] sm:text-[21px] font-bold text-[#241410] tracking-[0.01em]">
-              {formatINR(product.sellingPrice)}
-            </span>
-            {product.originalPrice && product.originalPrice > product.sellingPrice && (
+            {isPricePending ? (
+              <span className="text-[15px] sm:text-[16.5px] font-bold text-[#6E3B2B] tracking-[0.02em]">
+                Price Pending
+              </span>
+            ) : (
               <>
-                <span className="text-[13.5px] sm:text-[14.5px] text-[#7A4B3B] line-through">
-                  {formatINR(product.originalPrice)}
+                <span className="text-[18.5px] sm:text-[21px] font-bold text-[#241410] tracking-[0.01em]">
+                  {formatINR(product.sellingPrice)}
                 </span>
-                {discountPct && (
-                  <span className="text-[12.5px] sm:text-[13.5px] font-bold text-[#7C2D1B]">
-                    {discountPct}% off
-                  </span>
+                {product.originalPrice && product.originalPrice > product.sellingPrice && (
+                  <>
+                    <span className="text-[13.5px] sm:text-[14.5px] text-[#7A4B3B] line-through">
+                      {formatINR(product.originalPrice)}
+                    </span>
+                    {discountPct && (
+                      <span className="text-[12.5px] sm:text-[13.5px] font-bold text-[#7C2D1B]">
+                        {discountPct}% off
+                      </span>
+                    )}
+                  </>
                 )}
               </>
             )}
@@ -105,16 +116,18 @@ export function ProductCard({ product }: ProductCardProps) {
           <div className="mt-auto pt-4 flex items-center gap-2">
             <button
               type="button"
-              disabled={!product.available || product.stock <= 0}
+              disabled={!canPurchase}
               onClick={() => addToCart(product, product.sizes[0] || 'Standard', product.colors[0])}
-              className="flex-1 min-w-0 h-10 sm:h-11 rounded-full bg-[#3B211B] text-[#FFF4EA] text-[13px] sm:text-[14px] font-bold tracking-[0.01em] flex items-center justify-center gap-1.5 hover:bg-[#2A1612] disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap px-2.5 sm:px-3.5 shadow-xs"
+              className="flex-1 min-w-0 h-10 sm:h-11 rounded-full bg-[#3B211B] text-[#FFF4EA] text-[13px] sm:text-[14px] font-bold tracking-[0.01em] flex items-center justify-center gap-1.5 hover:bg-[#2A1612] disabled:opacity-55 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap px-2.5 sm:px-3.5 shadow-xs"
             >
               <ShoppingBag className="w-3.5 h-3.5 shrink-0" strokeWidth={2.2} />
-              {product.stock > 0 && product.available ? (
+              {canPurchase ? (
                 <>
                   <span className="sm:hidden">Add</span>
                   <span className="hidden sm:inline">Add to Cart</span>
                 </>
+              ) : isPricePending || isSizePending ? (
+                <span>Pending</span>
               ) : (
                 <span>Sold Out</span>
               )}

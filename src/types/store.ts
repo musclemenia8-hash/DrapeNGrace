@@ -34,6 +34,14 @@ export interface Product {
   isBestSeller: boolean;
   isTrending: boolean;
   isDemoPrice: boolean;
+  pricePending?: boolean;
+  sizePending?: boolean;
+  sizeStock?: Record<string, number>;
+  batchNumber?: string;
+  productType?: string;
+  uploadStatus?: string;
+  uploadedAt?: string;
+  storageFolder?: string;
   sortOrder: number;
   updatedAt?: string;
 }

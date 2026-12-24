@@ -60,7 +60,7 @@ export function ShopView() {
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by product name, ID (DNG-...), category, or keyword"
+              placeholder="Search by product name, ID (DG-SUIT-...), category, or keyword"
               className="w-full h-11 pl-11 pr-10 rounded-full bg-[#FAF4EA] border border-[#C9B393] text-[#49352F] placeholder:text-[#6B524A]/70 text-sm focus:outline-none focus:ring-2 focus:ring-[#49352F]/35"
             />
             {searchQuery && (

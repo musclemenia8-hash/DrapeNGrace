@@ -23,7 +23,9 @@ import {
 import { useStore } from '../context/StoreContext';
 import { formatINR, safeId, uploadMediaFile } from '../lib/format';
 import { ProductAnalyzerPanel } from '../components/admin/ProductAnalyzerPanel';
-import { ADMIN_EMAIL } from '../data/seedCatalog';
+import { SareeBatchUploader } from '../components/admin/SareeBatchUploader';
+import { ADMIN_EMAIL, ALLOWED_PRODUCT_IDS } from '../data/seedCatalog';
+import { ALLOWED_SAREE_IDS } from '../data/sareeSeed';
 import type { Category, DiscountCode, OrderStatus, PaymentStatus, Product, StorefrontSettings } from '../types/store';
 
 type AdminTab =
@@ -89,12 +91,15 @@ export function AdminDashboardView() {
     addMediaAsset,
     deleteMediaAsset,
     seedDatabaseToFirestore,
+    syncMissingProductsToFirestore,
+    cleanupNonAllowedProductsInFirestore,
     refreshAdminData,
     notify,
   } = useStore();
 
   const [tab, setTab] = useState<AdminTab>('overview');
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [editingSizesText, setEditingSizesText] = useState('');
   const [draftSettings, setDraftSettings] = useState<StorefrontSettings>(settings);
   const [announcementText, setAnnouncementText] = useState(settings.announcements.join('\n'));
   const [selectedProdId, setSelectedProdId] = useState<string>(products[0]?.id || '');
@@ -111,7 +116,15 @@ export function AdminDashboardView() {
   const [videoTitle, setVideoTitle] = useState('');
   const [videoUrlInput, setVideoUrlInput] = useState('');
   const [uploading, setUploading] = useState(false);
+  const [confirmCleanup, setConfirmCleanup] = useState(false);
   const [paymentStatus, setPaymentStatus] = useState<{ westroReady: boolean } | null>(null);
+  const nonAllowedCount = useMemo(
+    () =>
+      products.filter(
+        (p) => !ALLOWED_PRODUCT_IDS.has(p.id) && !ALLOWED_SAREE_IDS.has(p.id) && !p.id.startsWith('saree-')
+      ).length,
+    [products]
+  );
 
   useEffect(() => {
     setDraftSettings(settings);
@@ -426,54 +439,112 @@ export function AdminDashboardView() {
             {/* 2. PRODUCTS + AI ANALYZER */}
             {tab === 'products' && (
               <div className="space-y-6">
+                <SareeBatchUploader onSynced={() => refreshAdminData()} />
                 <ProductAnalyzerPanel onPublished={() => refreshAdminData()} />
 
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <h2 className="font-serif text-2xl font-semibold">Catalogue Products ({products.length})</h2>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setEditingProduct({
-                        id: `dng-item-${Date.now().toString().slice(-4)}`,
-                        sku: `DNG-${Date.now().toString().slice(-4)}`,
-                        name: '',
-                        category: 'Kurtis',
-                        tags: [],
-                        description: '',
-                        sellingPrice: 1299,
-                        originalPrice: null,
-                        images: [],
-                        primaryImage: '',
-                        videos: [],
-                        sizes: ['S', 'M', 'L', 'XL', 'XXL'],
-                        colors: [''],
-                        fabric: 'Configurable in Admin',
-                        occasion: 'Festive & Ethnic Wear',
-                        pattern: '',
-                        stock: 10,
-                        available: true,
-                        status: 'active',
-                        isFeatured: false,
-                        isNewArrival: true,
-                        isBestSeller: false,
-                        isTrending: false,
-                        isDemoPrice: true,
-                        sortOrder: products.length + 1,
-                      })
-                    }
-                    className="inline-flex items-center gap-1.5 px-4 h-10 rounded-full bg-[#49352F] text-[#F3E8D5] text-sm font-medium cursor-pointer"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span>Add Product</span>
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {nonAllowedCount > 0 && !confirmCleanup && (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmCleanup(true)}
+                        className="inline-flex items-center gap-1.5 px-4 h-10 rounded-full border border-[#8B2E2E] text-[#8B2E2E] text-sm font-medium hover:bg-[#8B2E2E]/10 cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                        <span>Remove {nonAllowedCount} Old Product(s)</span>
+                      </button>
+                    )}
+                    {confirmCleanup && (
+                      <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#8B2E2E]/10 border border-[#8B2E2E]/40 text-xs">
+                        <span className="font-semibold text-[#6E1F1F]">Delete {nonAllowedCount} non-DG-SUIT item(s)?</span>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await cleanupNonAllowedProductsInFirestore();
+                            setConfirmCleanup(false);
+                          }}
+                          className="px-3 h-7 rounded-full bg-[#8B2E2E] text-[#FFF7EC] font-semibold cursor-pointer"
+                        >
+                          Confirm
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmCleanup(false)}
+                          className="px-2.5 h-7 rounded-full border border-[#6B524A]/40 text-[#49352F] cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      onClick={syncMissingProductsToFirestore}
+                      className="inline-flex items-center gap-1.5 px-4 h-10 rounded-full border border-[#49352F] text-[#49352F] text-sm font-medium hover:bg-[#E8DCC7] cursor-pointer"
+                    >
+                      <span>Sync New Batch to Firestore</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingSizesText('');
+                        setEditingProduct({
+                          id: `dg-suit-${Date.now().toString().slice(-4)}`,
+                          sku: `DG-SUIT-${Date.now().toString().slice(-4)}`,
+                          name: '',
+                          category: 'Kurtis',
+                          tags: [],
+                          description: '',
+                          sellingPrice: 0,
+                          originalPrice: null,
+                          images: [],
+                          primaryImage: '',
+                          videos: [],
+                          sizes: [],
+                          colors: [''],
+                          fabric: 'Configurable in Admin',
+                          occasion: 'Festive & Ethnic Wear',
+                          pattern: '',
+                          stock: 0,
+                          available: false,
+                          status: 'active',
+                          isFeatured: false,
+                          isNewArrival: true,
+                          isBestSeller: false,
+                          isTrending: false,
+                          isDemoPrice: false,
+                          pricePending: true,
+                          sizePending: true,
+                          sortOrder: products.length + 1,
+                        });
+                      }}
+                      className="inline-flex items-center gap-1.5 px-4 h-10 rounded-full bg-[#49352F] text-[#F3E8D5] text-sm font-medium cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>Add Product</span>
+                    </button>
+                  </div>
                 </div>
 
                 {editingProduct && (
                   <form
                     onSubmit={async (e) => {
                       e.preventDefault();
-                      await saveProduct(editingProduct);
+                      const parsedSizes = editingSizesText
+                        .split(',')
+                        .map((s) => s.trim())
+                        .filter(Boolean);
+                      const hasPrice = editingProduct.sellingPrice > 0;
+                      const hasSizes = parsedSizes.length > 0;
+                      await saveProduct({
+                        ...editingProduct,
+                        sizes: parsedSizes,
+                        pricePending: !hasPrice,
+                        sizePending: !hasSizes,
+                        isDemoPrice: false,
+                      });
                       setEditingProduct(null);
+                      setEditingSizesText('');
                     }}
                     className="rounded-3xl bg-[#FAF4EA] border border-[#49352F] p-6 space-y-4"
                   >
@@ -483,17 +554,19 @@ export function AdminDashboardView() {
                       <input required value={editingProduct.name} onChange={(e) => setEditingProduct({ ...editingProduct, name: e.target.value })} placeholder="Product Name" className="h-10 px-3 rounded-xl bg-[#F3E8D5] border border-[#C9B393] text-sm sm:col-span-2" />
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                      <input required type="number" value={editingProduct.sellingPrice} onChange={(e) => setEditingProduct({ ...editingProduct, sellingPrice: Number(e.target.value), isDemoPrice: false })} placeholder="Selling Price" className="h-10 px-3 rounded-xl bg-[#F3E8D5] border border-[#C9B393] text-sm tabular-nums" />
-                      <input type="number" value={editingProduct.originalPrice ?? ''} onChange={(e) => setEditingProduct({ ...editingProduct, originalPrice: e.target.value ? Number(e.target.value) : null })} placeholder="MRP (optional)" className="h-10 px-3 rounded-xl bg-[#F3E8D5] border border-[#C9B393] text-sm tabular-nums" />
-                      <input type="number" value={editingProduct.stock} onChange={(e) => setEditingProduct({ ...editingProduct, stock: Number(e.target.value) })} placeholder="Stock" className="h-10 px-3 rounded-xl bg-[#F3E8D5] border border-[#C9B393] text-sm tabular-nums" />
+                      <input required type="number" min={0} value={editingProduct.sellingPrice} onChange={(e) => setEditingProduct({ ...editingProduct, sellingPrice: Number(e.target.value), isDemoPrice: false })} placeholder="Selling Price (0 = Pending)" className="h-10 px-3 rounded-xl bg-[#F3E8D5] border border-[#C9B393] text-sm tabular-nums" />
+                      <input type="number" min={0} value={editingProduct.originalPrice ?? ''} onChange={(e) => setEditingProduct({ ...editingProduct, originalPrice: e.target.value ? Number(e.target.value) : null })} placeholder="MRP (optional)" className="h-10 px-3 rounded-xl bg-[#F3E8D5] border border-[#C9B393] text-sm tabular-nums" />
+                      <input type="number" min={0} value={editingProduct.stock} onChange={(e) => setEditingProduct({ ...editingProduct, stock: Number(e.target.value) })} placeholder="Total Stock" className="h-10 px-3 rounded-xl bg-[#F3E8D5] border border-[#C9B393] text-sm tabular-nums" />
                       <select value={editingProduct.category} onChange={(e) => setEditingProduct({ ...editingProduct, category: e.target.value })} className="h-10 px-3 rounded-xl bg-[#F3E8D5] border border-[#C9B393] text-sm">
-                        <option value="Kurtis">Kurtis</option>
-                        <option value="Ethnic Wear">Ethnic Wear</option>
-                        <option value="New Arrivals">New Arrivals</option>
-                        <option value="Trending Collection">Trending Collection</option>
+                        {categories
+                          .filter((c) => c.slug !== 'All')
+                          .map((c) => (
+                            <option key={c.id} value={c.slug}>{c.name}</option>
+                          ))}
                       </select>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <input value={editingSizesText} onChange={(e) => setEditingSizesText(e.target.value)} placeholder="Sizes (e.g. S, M, L, XL, XXL)" className="h-10 px-3 rounded-xl bg-[#F3E8D5] border border-[#C9B393] text-sm" />
                       <input value={editingProduct.fabric} onChange={(e) => setEditingProduct({ ...editingProduct, fabric: e.target.value })} placeholder="Fabric details" className="h-10 px-3 rounded-xl bg-[#F3E8D5] border border-[#C9B393] text-sm" />
                       <input value={editingProduct.pattern} onChange={(e) => setEditingProduct({ ...editingProduct, pattern: e.target.value })} placeholder="Pattern / Detail" className="h-10 px-3 rounded-xl bg-[#F3E8D5] border border-[#C9B393] text-sm" />
                     </div>
@@ -508,30 +581,48 @@ export function AdminDashboardView() {
                     </div>
                     <div className="flex gap-2">
                       <button type="submit" className="px-6 h-10 rounded-full bg-[#49352F] text-[#F3E8D5] text-sm font-semibold cursor-pointer">Save Product</button>
-                      <button type="button" onClick={() => setEditingProduct(null)} className="px-5 h-10 rounded-full border border-[#B8988E] text-sm cursor-pointer">Cancel</button>
+                      <button type="button" onClick={() => { setEditingProduct(null); setEditingSizesText(''); }} className="px-5 h-10 rounded-full border border-[#B8988E] text-sm cursor-pointer">Cancel</button>
                     </div>
                   </form>
                 )}
 
                 <div className="space-y-3">
-                  {products.map((p) => (
+                  {products.map((p) => {
+                    const isPending = Boolean(p.pricePending) || p.sellingPrice <= 0 || Boolean(p.sizePending) || p.sizes.length === 0;
+                    return (
                     <div key={p.id} className="rounded-2xl bg-[#FAF4EA] border border-[#D8C5A7] p-4 flex flex-col sm:flex-row sm:items-center gap-4">
                       <img src={p.primaryImage} alt={p.name} className="w-16 h-20 rounded-xl object-cover object-top bg-[#E8DCC7] shrink-0" />
                       <div className="flex-1 min-w-0">
-                        <p className="text-[12px] text-[#6B524A] tabular-nums">{p.sku} · {p.category} · {p.images.length} photo(s)</p>
+                        <p className="text-[12px] text-[#6B524A] tabular-nums">
+                          {p.sku} · {p.category} · {p.images.length} photo(s){p.batchNumber ? ` · ${p.batchNumber}` : ''}
+                        </p>
                         <h3 className="font-serif text-xl font-semibold truncate">{p.name}</h3>
                         <p className="text-[14px] font-semibold tabular-nums">
-                          {formatINR(p.sellingPrice)} · Stock: {p.stock}
+                          {isPending ? (
+                            <span className="text-[#6E3B2B]">Price Pending · Size Pending · Stock: {p.stock}</span>
+                          ) : (
+                            `${formatINR(p.sellingPrice)} · Sizes: ${p.sizes.join(', ')} · Stock: ${p.stock}`
+                          )}
                         </p>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        <button type="button" onClick={() => setEditingProduct(p)} className="px-4 h-9 rounded-full border border-[#49352F] text-xs font-medium cursor-pointer">Edit</button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingProduct(p);
+                            setEditingSizesText(p.sizes.join(', '));
+                          }}
+                          className="px-4 h-9 rounded-full border border-[#49352F] text-xs font-medium cursor-pointer"
+                        >
+                          Edit
+                        </button>
                         <button type="button" onClick={() => deleteProduct(p.id)} aria-label="Delete product" className="w-9 h-9 rounded-full border border-[#B8988E] flex items-center justify-center text-[#7A352C] cursor-pointer">
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}

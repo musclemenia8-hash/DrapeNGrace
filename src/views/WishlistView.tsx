@@ -45,7 +45,10 @@ export function WishlistView() {
         </p>
 
         <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-7">
-          {displayed.map((product) => (
+          {displayed.map((product) => {
+            const isPending = Boolean(product.pricePending) || product.sellingPrice <= 0 || Boolean(product.sizePending) || product.sizes.length === 0;
+            const canBuy = product.available && product.stock > 0 && !isPending;
+            return (
             <div
               key={product.id}
               className="rounded-2xl overflow-hidden bg-[#F9C2A2] border border-[#E7AE8E]/80 shadow-[0_10px_24px_rgba(120,66,42,0.14)] flex flex-col"
@@ -69,19 +72,26 @@ export function WishlistView() {
                   {product.name}
                 </h2>
                 <p className="text-[18.5px] sm:text-[20.5px] font-bold text-[#241410] mt-2.5 tabular-nums">
-                  {formatINR(product.sellingPrice)}
+                  {isPending ? <span className="text-[15.5px] text-[#6E3B2B]">Price Pending</span> : formatINR(product.sellingPrice)}
                 </p>
                 <div className="mt-auto pt-4 flex gap-2">
                   <button
                     type="button"
+                    disabled={!canBuy}
                     onClick={() => {
                       addToCart(product, product.sizes[0] || 'Standard', product.colors[0]);
                     }}
-                    className="flex-1 min-w-0 h-10 sm:h-11 rounded-full bg-[#3B211B] text-[#FFF4EA] text-[13px] sm:text-[14px] font-bold flex items-center justify-center gap-1.5 hover:bg-[#2A1612] cursor-pointer whitespace-nowrap px-2.5 sm:px-3"
+                    className="flex-1 min-w-0 h-10 sm:h-11 rounded-full bg-[#3B211B] text-[#FFF4EA] text-[13px] sm:text-[14px] font-bold flex items-center justify-center gap-1.5 hover:bg-[#2A1612] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap px-2.5 sm:px-3"
                   >
                     <ShoppingBag className="w-3.5 h-3.5 shrink-0" strokeWidth={2.2} />
-                    <span className="sm:hidden">Move</span>
-                    <span className="hidden sm:inline">Move to Bag</span>
+                    {canBuy ? (
+                      <>
+                        <span className="sm:hidden">Move</span>
+                        <span className="hidden sm:inline">Move to Bag</span>
+                      </>
+                    ) : (
+                      <span>Pending</span>
+                    )}
                   </button>
                   <button
                     type="button"
@@ -94,7 +104,8 @@ export function WishlistView() {
                 </div>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
 
         {remaining > 0 && (

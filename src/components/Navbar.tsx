@@ -129,7 +129,7 @@ export function Navbar() {
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search by product name, Product ID (e.g. DNG-SR-001), category, or keyword..."
+                placeholder="Search by product name, Product ID (e.g. DG-SUIT-001), category, or keyword..."
                 className="w-full h-11 pl-10 pr-4 rounded-full bg-[#F3E8D5] border border-[#C5B08F] text-[#49352F] placeholder:text-[#6B524A]/70 text-sm focus:outline-none focus:ring-2 focus:ring-[#49352F]/40"
               />
             </div>
@@ -145,7 +145,7 @@ export function Navbar() {
             <div className="max-w-3xl mx-auto mt-3 pt-3 border-t border-[#E8DCC7]">
               {matches.length === 0 ? (
                 <p className="text-sm text-[#6B524A] py-2">
-                  No matching styles found for &ldquo;{searchQuery}&rdquo;. Try searching &ldquo;Kurtis&rdquo;, &ldquo;Saree&rdquo;, &ldquo;Anarkali&rdquo;, or a Product ID.
+                  No matching styles found for &ldquo;{searchQuery}&rdquo;. Try searching &ldquo;Kurtis&rdquo;, &ldquo;Palazzo&rdquo;, &ldquo;Floral&rdquo;, or a Product ID (e.g. DG-SUIT-001).
                 </p>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">

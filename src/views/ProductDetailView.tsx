@@ -85,6 +85,9 @@ export function ProductDetailView() {
   const currentImg = gallery[selectedIndex] || gallery[0];
   const wishlisted = isWishlisted(activeProduct.id);
   const discountPct = calculateDiscountPercent(activeProduct.originalPrice, activeProduct.sellingPrice);
+  const isPricePending = Boolean(activeProduct.pricePending) || activeProduct.sellingPrice <= 0;
+  const isSizePending = Boolean(activeProduct.sizePending) || activeProduct.sizes.length === 0;
+  const canPurchase = activeProduct.available && activeProduct.stock > 0 && !isPricePending && !isSizePending;
   const productReviews = reviews.filter((r) => r.productId === activeProduct.id && r.status === 'approved');
   const related = products
     .filter((p) => p.id !== activeProduct.id && p.status === 'active')
@@ -276,27 +279,41 @@ export function ProductDetailView() {
               </div>
 
               <div className="flex flex-wrap items-baseline gap-3 tabular-nums">
-                <span className="text-[32px] font-bold text-[#2E1E19]">
-                  {formatINR(activeProduct.sellingPrice)}
-                </span>
-                {activeProduct.originalPrice && activeProduct.originalPrice > activeProduct.sellingPrice && (
+                {isPricePending ? (
+                  <span className="text-[24px] font-bold text-[#6E3B2B]">
+                    Price Pending
+                  </span>
+                ) : (
                   <>
-                    <span className="text-[18px] text-[#6B524A] line-through">
-                      {formatINR(activeProduct.originalPrice)}
+                    <span className="text-[32px] font-bold text-[#2E1E19]">
+                      {formatINR(activeProduct.sellingPrice)}
                     </span>
-                    {discountPct && (
-                      <span className="text-[15px] font-bold text-[#5F3A3A]">
-                        {discountPct}% off
-                      </span>
+                    {activeProduct.originalPrice && activeProduct.originalPrice > activeProduct.sellingPrice && (
+                      <>
+                        <span className="text-[18px] text-[#6B524A] line-through">
+                          {formatINR(activeProduct.originalPrice)}
+                        </span>
+                        {discountPct && (
+                          <span className="text-[15px] font-bold text-[#5F3A3A]">
+                            {discountPct}% off
+                          </span>
+                        )}
+                      </>
                     )}
                   </>
                 )}
               </div>
 
-              {activeProduct.isDemoPrice && (
-                <p className="text-[13px] font-medium text-[#543C34] -mt-3">
-                  Initial catalogue demonstration price (editable by store admin).
+              {isPricePending ? (
+                <p className="text-[13.5px] font-medium text-[#6E3B2B] -mt-3">
+                  Pricing &amp; size details are awaiting admin update. Enquire on WhatsApp for availability.
                 </p>
+              ) : (
+                activeProduct.isDemoPrice && (
+                  <p className="text-[13px] font-medium text-[#543C34] -mt-3">
+                    Initial catalogue demonstration price (editable by store admin).
+                  </p>
+                )
               )}
 
               <p className="text-[16px] text-[#3F2C26] font-medium leading-[1.72]">{activeProduct.description}</p>
@@ -306,7 +323,9 @@ export function ProductDetailView() {
                 <div>
                   <dt className="text-[#6B524A]">Availability</dt>
                   <dd className="font-semibold text-[#49352F] tabular-nums">
-                    {activeProduct.available && activeProduct.stock > 0
+                    {isPricePending || isSizePending
+                      ? 'Pending Price & Size Setup'
+                      : activeProduct.available && activeProduct.stock > 0
                       ? `In Stock (${activeProduct.stock} available)`
                       : 'Currently Out of Stock'}
                   </dd>
@@ -353,22 +372,28 @@ export function ProductDetailView() {
               {/* Sizes */}
               <div>
                 <p className="text-[13px] font-semibold text-[#49352F] mb-2">Select Size</p>
-                <div className="flex flex-wrap gap-2">
-                  {activeProduct.sizes.map((sz) => (
-                    <button
-                      key={sz}
-                      type="button"
-                      onClick={() => setSelectedSize(sz)}
-                      className={`min-w-[52px] px-4 py-2 rounded-xl text-[13.5px] font-medium border transition-colors cursor-pointer ${
-                        selectedSize === sz
-                          ? 'bg-[#49352F] text-[#F3E8D5] border-[#49352F]'
-                          : 'bg-[#F3E8D5] text-[#49352F] border-[#C9B393] hover:bg-[#E8DCC7]'
-                      }`}
-                    >
-                      {sz}
-                    </button>
-                  ))}
-                </div>
+                {isSizePending ? (
+                  <p className="text-[14px] font-medium text-[#6E3B2B] bg-[#FFEBDD] border border-[#E7AE8E] rounded-xl px-4 py-2.5">
+                    Available sizes pending admin confirmation. Please enquire on WhatsApp.
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {activeProduct.sizes.map((sz) => (
+                      <button
+                        key={sz}
+                        type="button"
+                        onClick={() => setSelectedSize(sz)}
+                        className={`min-w-[52px] px-4 py-2 rounded-xl text-[13.5px] font-medium border transition-colors cursor-pointer ${
+                          selectedSize === sz
+                            ? 'bg-[#49352F] text-[#F3E8D5] border-[#49352F]'
+                            : 'bg-[#F3E8D5] text-[#49352F] border-[#C9B393] hover:bg-[#E8DCC7]'
+                        }`}
+                      >
+                        {sz}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* Action buttons */}
@@ -376,12 +401,12 @@ export function ProductDetailView() {
                 <div className="flex gap-2.5">
                   <button
                     type="button"
-                    disabled={!activeProduct.available || activeProduct.stock <= 0}
+                    disabled={!canPurchase}
                     onClick={() => addToCart(activeProduct, selectedSize, selectedColor, 1)}
-                    className="flex-1 h-12 rounded-full bg-[#49352F] text-[#F3E8D5] text-[15px] font-semibold flex items-center justify-center gap-2 hover:bg-[#3A2924] transition-colors cursor-pointer disabled:opacity-45"
+                    className="flex-1 h-12 rounded-full bg-[#49352F] text-[#F3E8D5] text-[15px] font-semibold flex items-center justify-center gap-2 hover:bg-[#3A2924] transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                   >
                     <ShoppingBag className="w-4 h-4" />
-                    <span>Add to Cart</span>
+                    <span>{canPurchase ? 'Add to Cart' : isPricePending || isSizePending ? 'Price & Size Pending' : 'Out of Stock'}</span>
                   </button>
                   <button
                     type="button"
@@ -399,11 +424,11 @@ export function ProductDetailView() {
 
                 <button
                   type="button"
-                  disabled={!activeProduct.available || activeProduct.stock <= 0}
+                  disabled={!canPurchase}
                   onClick={handleBuyNow}
-                  className="w-full h-12 rounded-full bg-[#FFD8BE] hover:bg-[#FFCEAE] text-[#2A1813] border border-[#E7AE8E] text-[15.5px] font-bold transition-colors cursor-pointer disabled:opacity-45"
+                  className="w-full h-12 rounded-full bg-[#FFD8BE] hover:bg-[#FFCEAE] text-[#2A1813] border border-[#E7AE8E] text-[15.5px] font-bold transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                 >
-                  Buy Now (Prepaid via WESTRO)
+                  {canPurchase ? 'Buy Now (Prepaid via WESTRO)' : 'Purchasing Unavailable Until Priced'}
                 </button>
 
                 <a

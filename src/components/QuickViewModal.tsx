@@ -18,6 +18,9 @@ export function QuickViewModal() {
   if (!quickViewProduct) return null;
 
   const wishlisted = isWishlisted(quickViewProduct.id);
+  const isPricePending = Boolean(quickViewProduct.pricePending) || quickViewProduct.sellingPrice <= 0;
+  const isSizePending = Boolean(quickViewProduct.sizePending) || quickViewProduct.sizes.length === 0;
+  const canPurchase = quickViewProduct.available && quickViewProduct.stock > 0 && !isPricePending && !isSizePending;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#2E201C]/60 backdrop-blur-[2px]">
@@ -72,12 +75,18 @@ export function QuickViewModal() {
             {quickViewProduct.name}
           </h2>
           <p className="mt-3 text-[24px] font-bold text-[#2E1E19] tabular-nums">
-            {formatINR(quickViewProduct.sellingPrice)}
+            {isPricePending ? <span className="text-[20px] text-[#6E3B2B]">Price Pending</span> : formatINR(quickViewProduct.sellingPrice)}
           </p>
-          {quickViewProduct.isDemoPrice && (
-            <p className="text-[12.5px] font-medium text-[#543C34] mt-0.5">
-              Indicative demo price (editable in Admin Dashboard)
+          {isPricePending ? (
+            <p className="text-[12.5px] font-medium text-[#6E3B2B] mt-0.5">
+              Pricing &amp; sizes awaiting admin setup
             </p>
+          ) : (
+            quickViewProduct.isDemoPrice && (
+              <p className="text-[12.5px] font-medium text-[#543C34] mt-0.5">
+                Indicative demo price (editable in Admin Dashboard)
+              </p>
+            )
           )}
           <p className="mt-4 text-[15px] font-medium text-[#3F2C26] leading-relaxed">
             {quickViewProduct.description}
@@ -85,37 +94,43 @@ export function QuickViewModal() {
 
           <div className="mt-5">
             <p className="text-[12.5px] font-semibold text-[#49352F] mb-2">Select Size</p>
-            <div className="flex flex-wrap gap-2">
-              {quickViewProduct.sizes.map((sz) => (
-                <button
-                  key={sz}
-                  type="button"
-                  onClick={() => setSelectedSize(sz)}
-                  className={`px-3.5 py-2 rounded-lg text-[13px] font-medium border transition-colors cursor-pointer ${
-                    selectedSize === sz
-                      ? 'bg-[#49352F] text-[#F3E8D5] border-[#49352F]'
-                      : 'bg-[#F3E8D5] text-[#49352F] border-[#C9B393] hover:bg-[#E8DCC7]'
-                  }`}
-                >
-                  {sz}
-                </button>
-              ))}
-            </div>
+            {isSizePending ? (
+              <p className="text-[13px] font-medium text-[#6E3B2B] bg-[#FFEBDD] border border-[#E7AE8E] rounded-xl px-3.5 py-2">
+                Available sizes pending admin confirmation.
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {quickViewProduct.sizes.map((sz) => (
+                  <button
+                    key={sz}
+                    type="button"
+                    onClick={() => setSelectedSize(sz)}
+                    className={`px-3.5 py-2 rounded-lg text-[13px] font-medium border transition-colors cursor-pointer ${
+                      selectedSize === sz
+                        ? 'bg-[#49352F] text-[#F3E8D5] border-[#49352F]'
+                        : 'bg-[#F3E8D5] text-[#49352F] border-[#C9B393] hover:bg-[#E8DCC7]'
+                    }`}
+                  >
+                    {sz}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="mt-auto pt-6 space-y-2.5">
             <div className="flex gap-2">
               <button
                 type="button"
-                disabled={!quickViewProduct.available || quickViewProduct.stock <= 0}
+                disabled={!canPurchase}
                 onClick={() => {
                   addToCart(quickViewProduct, selectedSize, quickViewProduct.colors[0]);
                   setQuickViewProduct(null);
                 }}
-                className="flex-1 h-11 rounded-full bg-[#49352F] text-[#F3E8D5] text-sm font-semibold flex items-center justify-center gap-2 hover:bg-[#3A2924] transition-colors cursor-pointer disabled:opacity-45"
+                className="flex-1 h-11 rounded-full bg-[#49352F] text-[#F3E8D5] text-sm font-semibold flex items-center justify-center gap-2 hover:bg-[#3A2924] transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
               >
                 <ShoppingBag className="w-4 h-4" />
-                <span>Add to Cart</span>
+                <span>{canPurchase ? 'Add to Cart' : isPricePending || isSizePending ? 'Pending Setup' : 'Sold Out'}</span>
               </button>
               <button
                 type="button"

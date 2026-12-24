@@ -1,0 +1,550 @@
+{
+  "project": "Drape n Grace — 20-Suit Batch-Wise Catalog Integration",
+  "version": "1.0.0",
+  "createdAt": "2026-12-22",
+  "codeSeriesPrefix": "DG-SUIT-",
+  "nextAvailableCodeNumber": 21,
+  "totalUniqueProductsInCatalog": 20,
+  "activeCatalogPolicy": "STRICT_DG_SUIT_001_TO_020_ONLY",
+  "cleanupPerformedAt": "2026-12-23",
+  "removedOldBaselineProducts": {
+    "status": "removed_from_active_website_catalog_pending_admin_firestore_delete",
+    "removedCount": 8,
+    "removedSkus": ["DNG-SR-001", "DNG-KT-002", "DNG-AN-003", "DNG-AN-004", "DNG-SR-005", "DNG-KT-006", "DNG-KT-007", "DNG-AN-008"],
+    "note": "Removed from src/data/seedCatalog.ts, excluded from public storefront queries via ALLOWED_PRODUCT_IDS, and replaced stale category/hero/promo image URLs with DG-SUIT images. Orders, customer records, settings, and DG-SUIT-001 through DG-SUIT-012 were untouched."
+  },
+  "existingWebsiteBaseline": {
+    "source": "archived_before_cleanup_2026_12_23",
+    "whatsappDisplay": "+91 83689 28480",
+    "totalExistingProducts": 0,
+    "archivedRemovedProducts": 8,
+    "totalExistingCategories": 6,
+    "totalExistingProductPhotos": 0,
+    "categories": [
+      { "id": "kurtis", "name": "Kurtis", "slug": "Kurtis" },
+      { "id": "ethnic-wear", "name": "Ethnic Wear", "slug": "Ethnic Wear" },
+      { "id": "new-arrivals", "name": "New Arrivals", "slug": "New Arrivals" },
+      { "id": "trending-collection", "name": "Trending", "slug": "Trending Collection" },
+      { "id": "best-sellers", "name": "Best Sellers", "slug": "Best Sellers" },
+      { "id": "all-products", "name": "All Styles", "slug": "All" }
+    ],
+    "products": [
+      {
+        "id": "dng-sr-001",
+        "sku": "DNG-SR-001",
+        "name": "Sunlit Haldi Sheer Saree Set",
+        "category": "Ethnic Wear",
+        "colors": ["Sunlit Yellow"],
+        "sellingPrice": 1450,
+        "sizes": ["Free Size (5.5m + Blouse)"],
+        "photoCount": 4,
+        "primaryImage": "/assets/aistudio/1797762320116_c9388718.png",
+        "images": [
+          "/assets/aistudio/1797762320116_c9388718.png",
+          "/assets/aistudio/1797762320097_dd0c8965.png",
+          "/assets/aistudio/1797762320141_f804ff78.png",
+          "/assets/aistudio/1797762320079_d4802885.png"
+        ]
+      },
+      {
+        "id": "dng-kt-002",
+        "sku": "DNG-KT-002",
+        "name": "Peacock Teal Embroidered Palazzo Set",
+        "category": "Kurtis",
+        "colors": ["Peacock Teal"],
+        "sellingPrice": 1390,
+        "sizes": ["S", "M", "L", "XL", "XXL"],
+        "photoCount": 7,
+        "primaryImage": "/assets/aistudio/1797762320214_f42bf25a.png",
+        "images": [
+          "/assets/aistudio/1797762320214_f42bf25a.png",
+          "/assets/aistudio/1797762320175_f1b95b29.png",
+          "/assets/aistudio/1797762320191_f85c43cd.png",
+          "/assets/aistudio/1797762320156_48af7687.png",
+          "/assets/aistudio/1797762320663_c7ef2829.png",
+          "/assets/aistudio/1797762320585_c367bac5.png",
+          "/assets/aistudio/1797762320623_5f8f0667.png"
+        ]
+      },
+      {
+        "id": "dng-an-003",
+        "sku": "DNG-AN-003",
+        "name": "Obsidian Chevron Flared Anarkali Set",
+        "category": "Trending Collection",
+        "colors": ["Jet Black & Ivory"],
+        "sellingPrice": 1480,
+        "sizes": ["S", "M", "L", "XL", "XXL"],
+        "photoCount": 3,
+        "primaryImage": "/assets/aistudio/1797762320023_20c5e10b.png",
+        "images": [
+          "/assets/aistudio/1797762320023_20c5e10b.png",
+          "/assets/aistudio/1797762320042_341d887e.png",
+          "/assets/aistudio/1797762320004_dd542a2a.png"
+        ]
+      },
+      {
+        "id": "dng-an-004",
+        "sku": "DNG-AN-004",
+        "name": "Cocoa Floral Embroidered Anarkali",
+        "category": "New Arrivals",
+        "colors": ["Chocolate Cocoa"],
+        "sellingPrice": 1290,
+        "sizes": ["S", "M", "L", "XL"],
+        "photoCount": 3,
+        "primaryImage": "/assets/aistudio/1797762319969_876e7d2d.png",
+        "images": [
+          "/assets/aistudio/1797762319969_876e7d2d.png",
+          "/assets/aistudio/1797762319987_e3856e83.png",
+          "/assets/aistudio/1797762319951_55c9a5ea.png"
+        ]
+      },
+      {
+        "id": "dng-sr-005",
+        "sku": "DNG-SR-005",
+        "name": "Royal Plum Mirror-Work Bandhani Saree",
+        "category": "Ethnic Wear",
+        "colors": ["Royal Plum"],
+        "sellingPrice": 1499,
+        "sizes": ["Free Size (5.5m + Blouse)"],
+        "photoCount": 4,
+        "primaryImage": "/assets/aistudio/1797762320255_a53f09eb.png",
+        "images": [
+          "/assets/aistudio/1797762320255_a53f09eb.png",
+          "/assets/aistudio/1797762320286_934bc47b.png",
+          "/assets/aistudio/1797762320309_a3cde9d5.png",
+          "/assets/aistudio/1797762320232_a91a89c1.png"
+        ]
+      },
+      {
+        "id": "dng-kt-006",
+        "sku": "DNG-KT-006",
+        "name": "Ivory & Noir Chevron Straight Kurti Set",
+        "category": "Kurtis",
+        "colors": ["Black & Ivory"],
+        "sellingPrice": 1150,
+        "sizes": ["S", "M", "L", "XL", "XXL"],
+        "photoCount": 1,
+        "primaryImage": "/assets/aistudio/1797762320061_d6d6a672.png",
+        "images": ["/assets/aistudio/1797762320061_d6d6a672.png"]
+      },
+      {
+        "id": "dng-kt-007",
+        "sku": "DNG-KT-007",
+        "name": "Dusty Cocoa Lotus Embroidered Kurta Set",
+        "category": "Kurtis",
+        "colors": ["Dusty Cocoa"],
+        "sellingPrice": 1320,
+        "sizes": ["S", "M", "L", "XL", "XXL"],
+        "photoCount": 4,
+        "primaryImage": "/assets/aistudio/1797762320440_a915228b.png",
+        "images": [
+          "/assets/aistudio/1797762320440_a915228b.png",
+          "/assets/aistudio/1797762320408_13ce4dd5.png",
+          "/assets/aistudio/1797762320373_247ce296.png",
+          "/assets/aistudio/1797762320347_789510e4.png"
+        ]
+      },
+      {
+        "id": "dng-an-008",
+        "sku": "DNG-AN-008",
+        "name": "Royal Maroon Gold Zari Anarkali Suit",
+        "category": "Ethnic Wear",
+        "colors": ["Royal Maroon"],
+        "sellingPrice": 1490,
+        "sizes": ["S", "M", "L", "XL", "XXL"],
+        "photoCount": 4,
+        "primaryImage": "/assets/aistudio/1797762320498_95c96f96.png",
+        "images": [
+          "/assets/aistudio/1797762320498_95c96f96.png",
+          "/assets/aistudio/1797762320549_1f2953ee.png",
+          "/assets/aistudio/1797762320467_6c1175f9.png",
+          "/assets/aistudio/1797762320524_ea68c0fd.png"
+        ]
+      }
+    ]
+  },
+  "batches": {
+    "batch_01": {
+      "status": "added_to_catalog_pending_firestore_sync_and_pricing",
+      "processedAt": "2026-12-23",
+      "photosReceived": 16,
+      "suitsIdentified": 4,
+      "duplicatesFound": 0,
+      "items": [
+        {
+          "id": "dg-suit-001",
+          "sku": "DG-SUIT-001",
+          "name": "Taupe Rose Floral Appliqué Palazzo Suit",
+          "category": "Kurtis",
+          "duplicateStatus": "GENUINELY_NEW",
+          "priceStatus": "PENDING",
+          "sizeStatus": "PENDING",
+          "cleanImages": [
+            "/assets/aistudio/1797959108721_83558fed.png",
+            "/assets/aistudio/1797959108680_edf37aaa.png",
+            "/assets/aistudio/1797959107246_e4493144.png"
+          ],
+          "flaggedScreenshotsExcluded": ["/assets/aistudio/1797959107085_112267ec.jpg"]
+        },
+        {
+          "id": "dg-suit-002",
+          "sku": "DG-SUIT-002",
+          "name": "Deep Wine Ivory Floral Tassel Suit Set",
+          "category": "Kurtis",
+          "duplicateStatus": "GENUINELY_NEW",
+          "priceStatus": "PENDING",
+          "sizeStatus": "PENDING",
+          "cleanImages": [
+            "/assets/aistudio/1797959107699_7547682e.png",
+            "/assets/aistudio/1797959107742_2ffe0e3d.png",
+            "/assets/aistudio/1797959107651_eddb2f1a.png"
+          ],
+          "flaggedScreenshotsExcluded": ["/assets/aistudio/1797959106888_4db8b876.jpg"]
+        },
+        {
+          "id": "dg-suit-003",
+          "sku": "DG-SUIT-003",
+          "name": "Dusty Rose Shimmer Silver-Work Sharara Suit",
+          "category": "Ethnic Wear",
+          "duplicateStatus": "GENUINELY_NEW",
+          "priceStatus": "PENDING",
+          "sizeStatus": "PENDING",
+          "cleanImages": [
+            "/assets/aistudio/1797959108481_855af204.png",
+            "/assets/aistudio/1797959108446_6ef75839.png",
+            "/assets/aistudio/1797959107147_33f81bad.jpg",
+            "/assets/aistudio/1797959108524_ea8b1616.png"
+          ],
+          "note": "4th photo (1797959108524_ea8b1616.png) shows fuller flared silhouette of same rose silver-work fabric; confirm whether to keep grouped or split."
+        },
+        {
+          "id": "dg-suit-004",
+          "sku": "DG-SUIT-004",
+          "name": "Ivory Garden Multicolour Floral Kurta Set",
+          "category": "Kurtis",
+          "duplicateStatus": "GENUINELY_NEW",
+          "priceStatus": "PENDING",
+          "sizeStatus": "PENDING",
+          "cleanImages": [
+            "/assets/aistudio/1797959107370_61c057cd.png",
+            "/assets/aistudio/1797959107403_20b7e89a.jpg",
+            "/assets/aistudio/1797959107332_e4eeb12a.png",
+            "/assets/aistudio/1797959107302_e2418a69.png"
+          ],
+          "flaggedScreenshotsExcluded": []
+        }
+      ]
+    },
+    "batch_02": {
+      "status": "added_to_catalog_pending_firestore_sync_and_pricing",
+      "processedAt": "2026-12-23",
+      "photosReceived": 16,
+      "suitsIdentified": 4,
+      "duplicatesFound": 0,
+      "items": [
+        {
+          "id": "dg-suit-005",
+          "sku": "DG-SUIT-005",
+          "name": "Espresso Floral Vine Scalloped Lace Suit Set",
+          "category": "Kurtis",
+          "duplicateStatus": "GENUINELY_NEW",
+          "comparisonNote": "Visually distinct from existing DNG-AN-004 (sheer flared Anarkali with multi-panel ascending ivory vines, no white scalloped kurta hem lace). DG-SUIT-005 is a straight kurta with gold-trim round neckline, single rising floral vine, white scalloped lace on cuffs and hem, and straight ankle pants.",
+          "priceStatus": "PENDING",
+          "sizeStatus": "PENDING",
+          "cleanImages": [
+            "/assets/aistudio/1797959107516_27d906d1.png",
+            "/assets/aistudio/1797959106938_d33cab9c.jpg",
+            "/assets/aistudio/1797959107561_2f9f9b2a.png",
+            "/assets/aistudio/1797959107604_73cbeee3.png"
+          ],
+          "flaggedScreenshotsExcluded": []
+        },
+        {
+          "id": "dg-suit-006",
+          "sku": "DG-SUIT-006",
+          "name": "Ivory Gold-Stripe Crimson V-Neck Suit Set",
+          "category": "Ethnic Wear",
+          "duplicateStatus": "GENUINELY_NEW",
+          "priceStatus": "PENDING",
+          "sizeStatus": "PENDING",
+          "cleanImages": [
+            "/assets/aistudio/1797959109905_80c4639a.png",
+            "/assets/aistudio/1797959109863_e5d1118c.png",
+            "/assets/aistudio/1797959109826_83aedd1f.png",
+            "/assets/aistudio/1797959107211_6533c294.jpg"
+          ],
+          "flaggedScreenshotsExcluded": []
+        },
+        {
+          "id": "dg-suit-007",
+          "sku": "DG-SUIT-007",
+          "name": "Mocha Magenta Daisy Mirror-Work Suit Set",
+          "category": "Kurtis",
+          "duplicateStatus": "GENUINELY_NEW",
+          "priceStatus": "PENDING",
+          "sizeStatus": "PENDING",
+          "cleanImages": [
+            "/assets/aistudio/1797959108169_88b617c4.png",
+            "/assets/aistudio/1797959108070_40fbfb9e.png",
+            "/assets/aistudio/1797959108122_4df397a1.png"
+          ],
+          "flaggedScreenshotsExcluded": ["/assets/aistudio/1797959106777_c046a32a.jpg"],
+          "note": "Excluded WhatsApp screenshot collage with status bar, header ('You / Today, 12:10 PM'), and Reply bar from live gallery."
+        },
+        {
+          "id": "dg-suit-008",
+          "sku": "DG-SUIT-008",
+          "name": "Sage Meadow Floral Appliqué Straight Suit",
+          "category": "Kurtis",
+          "duplicateStatus": "GENUINELY_NEW",
+          "priceStatus": "PENDING",
+          "sizeStatus": "PENDING",
+          "cleanImages": [
+            "/assets/aistudio/1797959107880_27f13c06.png",
+            "/assets/aistudio/1797959107829_218fe372.png",
+            "/assets/aistudio/1797959107784_4f52bc46.png"
+          ],
+          "flaggedScreenshotsExcluded": ["/assets/aistudio/1797959106837_9bf47034.jpg"],
+          "note": "Excluded runway photo (1797959106837_9bf47034.jpg) containing two small green heart emoji stickers in the bottom-left corner. Also note 3rd clean photo (1797959107784_4f52bc46.png) shows a slight V-neck variation vs notched round neck in shots 1 & 2."
+        }
+      ]
+    },
+    "batch_03": {
+      "status": "added_to_catalog_pending_firestore_sync_and_pricing",
+      "processedAt": "2026-12-23",
+      "photosReceived": 16,
+      "suitsIdentified": 4,
+      "duplicatesFound": 0,
+      "items": [
+        {
+          "id": "dg-suit-009",
+          "sku": "DG-SUIT-009",
+          "name": "Antique Olive Floral Zari Straight Suit",
+          "category": "Ethnic Wear",
+          "duplicateStatus": "GENUINELY_NEW",
+          "priceStatus": "PENDING",
+          "sizeStatus": "PENDING",
+          "cleanImages": [
+            "/assets/aistudio/1797959108795_81a6f15c.png",
+            "/assets/aistudio/1797959107061_f5760934.jpg",
+            "/assets/aistudio/1797959108643_6e82750e.png",
+            "/assets/aistudio/1797959108833_e4fb1369.png"
+          ],
+          "flaggedScreenshotsExcluded": [],
+          "note": "Minor studio variation: 1797959108795_81a6f15c.png shows a clean V-neck yoke without the inner white-trimmed chevron border visible in the other three photos."
+        },
+        {
+          "id": "dg-suit-010",
+          "sku": "DG-SUIT-010",
+          "name": "Ivory & Noir Botanical Palazzo Suit Set",
+          "category": "Kurtis",
+          "duplicateStatus": "GENUINELY_NEW",
+          "comparisonNote": "Distinct from DNG-KT-006 (black kurta w/ white chevron & paisley yoke), DG-SUIT-004 (ivory w/ multicolour floral yoke & crimson scallop), and DG-SUIT-006 (ivory w/ gold stripes & crimson V-neck). DG-SUIT-010 is tonal ivory jacquard with monochrome jet-black botanical vine embroidery.",
+          "priceStatus": "PENDING",
+          "sizeStatus": "PENDING",
+          "cleanImages": [
+            "/assets/aistudio/1797959106862_a7e90ff1.jpg",
+            "/assets/aistudio/1797959109291_a7e3b439.png",
+            "/assets/aistudio/1797959109242_ed0e3818.png",
+            "/assets/aistudio/1797959109192_bc3b0e68.png"
+          ],
+          "flaggedScreenshotsExcluded": []
+        },
+        {
+          "id": "dg-suit-011",
+          "sku": "DG-SUIT-011",
+          "name": "Midnight Indigo Kalamkari Peacock Suit Set",
+          "category": "Ethnic Wear",
+          "duplicateStatus": "GENUINELY_NEW",
+          "priceStatus": "PENDING",
+          "sizeStatus": "PENDING",
+          "cleanImages": [
+            "/assets/aistudio/1797959109570_516ec35b.png",
+            "/assets/aistudio/1797959107026_369d0774.jpg",
+            "/assets/aistudio/1797959109525_20d5c11e.png",
+            "/assets/aistudio/1797959109619_61dbf3fe.png"
+          ],
+          "flaggedScreenshotsExcluded": [],
+          "note": "Minor studio variation: 1797959109619_61dbf3fe.png shows a square neckline with side-slit Kalamkari border detail compared to the curved neckline in the other three photos."
+        },
+        {
+          "id": "dg-suit-012",
+          "sku": "DG-SUIT-012",
+          "name": "Lemon Pastel Blush-Floral Scalloped Suit Set",
+          "category": "Kurtis",
+          "duplicateStatus": "GENUINELY_NEW",
+          "comparisonNote": "Distinct from DNG-SR-001 (yellow sheer saree with pink sequin border) and DG-SUIT-008 (sage green with bold coral/pink/mustard dahlia appliqué).",
+          "priceStatus": "PENDING",
+          "sizeStatus": "PENDING",
+          "cleanImages": [
+            "/assets/aistudio/1797959109043_1d308580.png",
+            "/assets/aistudio/1797959109138_1d451511.png",
+            "/assets/aistudio/1797959109087_efcecc03.png"
+          ],
+          "flaggedScreenshotsExcluded": ["/assets/aistudio/1797959106912_a249b754.jpg"],
+          "note": "Excluded WhatsApp status collage screenshot ('My status / 11h / Navratri offer for today's only...', 77 views, bottom nav bar) from live gallery."
+        }
+      ]
+    },
+    "batch_04": {
+      "status": "added_to_catalog_pending_firestore_sync_and_pricing",
+      "processedAt": "2026-12-23",
+      "photosReceived": 16,
+      "suitsIdentified": 4,
+      "duplicatesFound": 0,
+      "items": [
+        {
+          "id": "dg-suit-013",
+          "sku": "DG-SUIT-013",
+          "name": "Slate Steel-Grey Scalloped Floral Suit Set",
+          "category": "Kurtis",
+          "duplicateStatus": "GENUINELY_NEW",
+          "priceStatus": "PENDING",
+          "sizeStatus": "PENDING",
+          "cleanImages": [
+            "/assets/aistudio/1797959106818_16c47881.jpg",
+            "/assets/aistudio/1797959107481_9bd709a2.png",
+            "/assets/aistudio/1797959107276_a87b635b.png",
+            "/assets/aistudio/1797959107438_db278fe7.png"
+          ],
+          "flaggedScreenshotsExcluded": []
+        },
+        {
+          "id": "dg-suit-014",
+          "sku": "DG-SUIT-014",
+          "name": "Mustard Ochre Maroon Mandala Straight Suit",
+          "category": "Kurtis",
+          "duplicateStatus": "GENUINELY_NEW",
+          "comparisonNote": "Distinct from DG-SUIT-009 (antique olive with blush-silver floral yoke & gold zari dupatta). DG-SUIT-014 features bright mustard ochre, maroon polka-dot yoke with circular mandala medallion (4 medallions on back), and cream leaf hem border.",
+          "priceStatus": "PENDING",
+          "sizeStatus": "PENDING",
+          "cleanImages": [
+            "/assets/aistudio/1797959108964_dc983339.png",
+            "/assets/aistudio/1797959109002_6f71079e.png",
+            "/assets/aistudio/1797959108924_4bb3d056.png",
+            "/assets/aistudio/1797959106992_e168c488.jpg"
+          ],
+          "flaggedScreenshotsExcluded": [],
+          "note": "1797959106992_e168c488.jpg is a split front-and-back studio view showing the 4-medallion back motif and slightly higher round neckline trim."
+        },
+        {
+          "id": "dg-suit-015",
+          "sku": "DG-SUIT-015",
+          "name": "Powder Slate-Blue & Noir Botanical Palazzo Suit",
+          "category": "Kurtis",
+          "duplicateStatus": "GENUINELY_NEW_COLOURWAY",
+          "comparisonNote": "Shares the black botanical floral-vine embroidery layout with existing DG-SUIT-010 (Ivory & Noir Botanical Palazzo Suit Set) but in a distinct Powder Slate-Blue textured colourway across all 4 photographs. Confirm whether to keep as a separate SKU or link as a colour variant.",
+          "priceStatus": "PENDING",
+          "sizeStatus": "PENDING",
+          "cleanImages": [
+            "/assets/aistudio/1797959108413_cf4a7ae4.png",
+            "/assets/aistudio/1797959107179_a5712cef.jpg",
+            "/assets/aistudio/1797959108336_73fbc396.png",
+            "/assets/aistudio/1797959108381_d3dbed64.png"
+          ],
+          "flaggedScreenshotsExcluded": []
+        },
+        {
+          "id": "dg-suit-016",
+          "sku": "DG-SUIT-016",
+          "name": "Dusty Mauve-Rose & Navy Brocade Suit Set",
+          "category": "Ethnic Wear",
+          "duplicateStatus": "GENUINELY_NEW",
+          "comparisonNote": "Distinct from DG-SUIT-003 (Dusty Rose Shimmer Silver-Work Sharara Suit with matching rose dupatta). DG-SUIT-016 is a straight mauve-rose kurta with gold/olive/black floral embroidery, straight ankle pants, and a contrasting navy-blue gold-floral brocade dupatta.",
+          "priceStatus": "PENDING",
+          "sizeStatus": "PENDING",
+          "cleanImages": [
+            "/assets/aistudio/1797959106798_a9ec6465.jpg",
+            "/assets/aistudio/1797959107928_d3aa9396.png",
+            "/assets/aistudio/1797959107974_a561773a.png",
+            "/assets/aistudio/1797959108021_fc2ead22.png"
+          ],
+          "flaggedScreenshotsExcluded": []
+        }
+      ]
+    },
+    "batch_05": {
+      "status": "added_to_catalog_pending_firestore_sync_and_pricing",
+      "processedAt": "2026-12-23",
+      "photosReceived": 18,
+      "suitsIdentified": 4,
+      "duplicatesFoundInActiveCatalog": 0,
+      "archivedBaselineMatchesDisclosed": 3,
+      "items": [
+        {
+          "id": "dg-suit-017",
+          "sku": "DG-SUIT-017",
+          "name": "Noir Gold Zari Scalloped Suit Set",
+          "category": "Ethnic Wear",
+          "duplicateStatus": "GENUINELY_NEW",
+          "priceStatus": "PENDING",
+          "sizeStatus": "PENDING",
+          "cleanImages": [
+            "/assets/aistudio/1797959109773_82725bd6.png",
+            "/assets/aistudio/1797959109479_50395139.jpg",
+            "/assets/aistudio/1797959109725_81c0d8f9.png"
+          ],
+          "flaggedScreenshotsExcluded": [],
+          "note": "Minor silhouette variation: 1797959109725_81c0d8f9.png shows a fuller flared Anarkali skirt held out compared to the straight kurta in shots 1 & 2, with matching notched V-neck, antique-gold cuffs, wide gold scalloped hem, and sheer black gold-motif dupatta."
+        },
+        {
+          "id": "dg-suit-018",
+          "sku": "DG-SUIT-018",
+          "name": "Peacock Teal Marigold Zari Palazzo Suit",
+          "category": "Kurtis",
+          "duplicateStatus": "NEW_TO_ACTIVE_CATALOG_ARCHIVED_BASELINE_MATCH",
+          "archivedBaselineMatch": "DNG-KT-002",
+          "comparisonNote": "Not present in active DG-SUIT-001 through DG-SUIT-016. Exact visual and asset-hash match to archived removed baseline product DNG-KT-002, re-uploaded by user under fresh 1797959109/1797959110 filenames. Added cleanly under DG-SUIT-018 using the new file URLs. Remove old DNG-KT-002 in live Firestore via Admin Dashboard if still present.",
+          "priceStatus": "PENDING",
+          "sizeStatus": "PENDING",
+          "cleanImages": [
+            "/assets/aistudio/1797959110087_f42bf25a.png",
+            "/assets/aistudio/1797959110048_f85c43cd.png",
+            "/assets/aistudio/1797959109952_48af7687.png",
+            "/assets/aistudio/1797959110005_f1b95b29.png",
+            "/assets/aistudio/1797959110483_c367bac5.png",
+            "/assets/aistudio/1797959110563_c7ef2829.png",
+            "/assets/aistudio/1797959110522_5f8f0667.png"
+          ],
+          "flaggedScreenshotsExcluded": []
+        },
+        {
+          "id": "dg-suit-019",
+          "sku": "DG-SUIT-019",
+          "name": "Dusty Cocoa Ivory Lotus Embroidered Suit Set",
+          "category": "Kurtis",
+          "duplicateStatus": "NEW_TO_ACTIVE_CATALOG_ARCHIVED_BASELINE_MATCH",
+          "archivedBaselineMatch": "DNG-KT-007",
+          "comparisonNote": "Not present in active DG-SUIT-001 through DG-SUIT-016. Exact visual and asset-hash match to archived removed baseline product DNG-KT-007, re-uploaded by user under fresh 1797959110 filenames. Added cleanly under DG-SUIT-019 using the new file URLs. Remove old DNG-KT-007 in live Firestore via Admin Dashboard if still present.",
+          "priceStatus": "PENDING",
+          "sizeStatus": "PENDING",
+          "cleanImages": [
+            "/assets/aistudio/1797959110248_a915228b.png",
+            "/assets/aistudio/1797959110165_247ce296.png",
+            "/assets/aistudio/1797959110127_789510e4.png",
+            "/assets/aistudio/1797959110206_13ce4dd5.png"
+          ],
+          "flaggedScreenshotsExcluded": []
+        },
+        {
+          "id": "dg-suit-020",
+          "sku": "DG-SUIT-020",
+          "name": "Royal Maroon Antique Zari Anarkali Suit",
+          "category": "Ethnic Wear",
+          "duplicateStatus": "NEW_TO_ACTIVE_CATALOG_ARCHIVED_BASELINE_MATCH",
+          "archivedBaselineMatch": "DNG-AN-008",
+          "comparisonNote": "Not present in active DG-SUIT-001 through DG-SUIT-016. Exact visual and asset-hash match to archived removed baseline product DNG-AN-008, re-uploaded by user under fresh 1797959110 filenames. Added cleanly under DG-SUIT-020 using the new file URLs. Remove old DNG-AN-008 in live Firestore via Admin Dashboard if still present.",
+          "priceStatus": "PENDING",
+          "sizeStatus": "PENDING",
+          "cleanImages": [
+            "/assets/aistudio/1797959110344_95c96f96.png",
+            "/assets/aistudio/1797959110294_6c1175f9.png",
+            "/assets/aistudio/1797959110394_ea68c0fd.png",
+            "/assets/aistudio/1797959110444_1f2953ee.png"
+          ],
+          "flaggedScreenshotsExcluded": []
+        }
+      ]
+    }
+  }
+}

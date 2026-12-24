@@ -36,11 +36,14 @@ import {
 } from '../lib/firebase';
 import {
   ADMIN_EMAIL,
+  ALLOWED_PRODUCT_IDS,
+  BRAND_LOGO_URL,
   INITIAL_MEDIA_LIBRARY,
   SEED_CATEGORIES,
   SEED_PRODUCTS,
   SEED_SETTINGS,
 } from '../data/seedCatalog';
+import { ALLOWED_SAREE_IDS, SEED_SAREES } from '../data/sareeSeed';
 import type {
   AppView,
   CartItem,
@@ -129,6 +132,8 @@ interface StoreContextValue {
   addMediaAsset: (asset: MediaAsset) => Promise<void>;
   deleteMediaAsset: (assetId: string) => Promise<void>;
   seedDatabaseToFirestore: () => Promise<void>;
+  syncMissingProductsToFirestore: () => Promise<void>;
+  cleanupNonAllowedProductsInFirestore: () => Promise<void>;
   refreshAdminData: () => Promise<void>;
 
   // Toast
@@ -153,6 +158,11 @@ function readLocalJson<T>(key: string, fallback: T): T {
   }
 }
 
+function isRemovedBaselineImage(url?: string): boolean {
+  if (!url || url === BRAND_LOGO_URL) return false;
+  return url.includes('/assets/aistudio/17977623');
+}
+
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [view, setView] = useState<AppView>('home');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
@@ -162,7 +172,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
 
-  const [products, setProducts] = useState<Product[]>(SEED_PRODUCTS);
+  const [products, setProducts] = useState<Product[]>(() => [...SEED_PRODUCTS, ...SEED_SAREES]);
   const [categories, setCategories] = useState<Category[]>(SEED_CATEGORIES);
   const [settings, setSettings] = useState<StorefrontSettings>(SEED_SETTINGS);
   const [reviews, setReviews] = useState<CustomerReview[]>([]);
@@ -177,9 +187,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [authReady, setAuthReady] = useState(false);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
 
-  const [cart, setCart] = useState<CartItem[]>(() => readLocalJson<CartItem[]>(CART_STORAGE_KEY, []));
+  const isKnownCatalogId = (id: string) =>
+    ALLOWED_PRODUCT_IDS.has(id) || ALLOWED_SAREE_IDS.has(id) || id.startsWith('saree-');
+
+  const [cart, setCart] = useState<CartItem[]>(() =>
+    readLocalJson<CartItem[]>(CART_STORAGE_KEY, []).filter((i) => isKnownCatalogId(i.productId))
+  );
   const [wishlistIds, setWishlistIds] = useState<string[]>(() =>
-    readLocalJson<string[]>(WISHLIST_STORAGE_KEY, [])
+    readLocalJson<string[]>(WISHLIST_STORAGE_KEY, []).filter((id) => isKnownCatalogId(id))
   );
 
   const [toast, setToast] = useState<ToastMessage | null>(null);
@@ -275,20 +290,50 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (!active) return;
 
         if (!prodSnap.empty) {
-          const list = prodSnap.docs
+          const allSeedItems = [...SEED_PRODUCTS, ...SEED_SAREES];
+          const firestoreAllowed = prodSnap.docs
             .map((d) => d.data() as Product)
-            .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+            .filter((p) => isKnownCatalogId(p.id) && p.status === 'active');
+          const presentIds = new Set(firestoreAllowed.map((p) => p.id));
+          const missingAllowed = allSeedItems.filter((p) => !presentIds.has(p.id));
+          const list = [...firestoreAllowed, ...missingAllowed].sort(
+            (a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)
+          );
           setProducts(list);
           setDbSeeded(true);
         }
         if (!catSnap.empty) {
-          const cats = catSnap.docs
-            .map((d) => d.data() as Category)
-            .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+          const seedImgById = new Map(SEED_CATEGORIES.map((c) => [c.id, c.image]));
+          const firestoreCats = catSnap.docs.map((d) => {
+            const cat = d.data() as Category;
+            return isRemovedBaselineImage(cat.image)
+              ? { ...cat, image: seedImgById.get(cat.id) || SEED_CATEGORIES[0].image }
+              : cat;
+          });
+          const presentCatIds = new Set(firestoreCats.map((c) => c.id));
+          const missingCats = SEED_CATEGORIES.filter((c) => !presentCatIds.has(c.id));
+          const cats = [...firestoreCats, ...missingCats].sort(
+            (a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)
+          );
           setCategories(cats);
         }
         if (settingsSnap.exists()) {
-          setSettings({ ...SEED_SETTINGS, ...(settingsSnap.data() as Partial<StorefrontSettings>) });
+          const rawSettings = settingsSnap.data() as Partial<StorefrontSettings>;
+          const mergedSlides = (rawSettings.heroSlides || SEED_SETTINGS.heroSlides).map((s, idx) =>
+            isRemovedBaselineImage(s.posterUrl)
+              ? { ...s, posterUrl: SEED_SETTINGS.heroSlides[idx]?.posterUrl || SEED_PRODUCTS[0].primaryImage }
+              : s
+          );
+          const rawPromo = rawSettings.promoBanner || SEED_SETTINGS.promoBanner;
+          const mergedPromo = isRemovedBaselineImage(rawPromo.imageUrl)
+            ? { ...rawPromo, imageUrl: SEED_SETTINGS.promoBanner.imageUrl }
+            : rawPromo;
+          setSettings({
+            ...SEED_SETTINGS,
+            ...rawSettings,
+            heroSlides: mergedSlides,
+            promoBanner: mergedPromo,
+          });
         }
         if (!revSnap.empty) {
           setReviews(revSnap.docs.map((d) => d.data() as CustomerReview));
@@ -297,7 +342,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           setDiscounts(discSnap.docs.map((d) => d.data() as DiscountCode));
         }
         if (!mediaSnap.empty) {
-          setMediaLibrary(mediaSnap.docs.map((d) => d.data() as MediaAsset));
+          setMediaLibrary(
+            mediaSnap.docs
+              .map((d) => d.data() as MediaAsset)
+              .filter((m) => (!m.productId || ALLOWED_PRODUCT_IDS.has(m.productId)) && !isRemovedBaselineImage(m.url))
+          );
         }
       } catch (err) {
         console.warn('Using initial uploaded catalog while database initializes:', err);
@@ -434,6 +483,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // Cart actions
   const addToCart = useCallback(
     (product: Product, size: string, color?: string, qty = 1) => {
+      if (product.pricePending || product.sellingPrice <= 0 || product.sizePending || product.sizes.length === 0) {
+        notify('Price and size details are still pending for this suit.', 'info');
+        return;
+      }
       const chosenSize = size || product.sizes[0] || 'Standard';
       const chosenColor = color || product.colors[0] || '';
       setCart((prev) => {
@@ -845,7 +898,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
     try {
       const batch = writeBatch(db);
-      for (const p of SEED_PRODUCTS) {
+      for (const p of [...SEED_PRODUCTS, ...SEED_SAREES]) {
         batch.set(doc(db, 'products', p.id), { ...p, updatedAt: new Date().toISOString() });
       }
       for (const c of SEED_CATEGORIES) {
@@ -860,6 +913,98 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       notify('Catalog and settings synced to Firestore.', 'success');
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, 'seed_catalog');
+    }
+  }, [isAdmin, notify]);
+
+  const syncMissingProductsToFirestore = useCallback(async () => {
+    if (!isAdmin) {
+      notify('Please sign in with the authorized admin account first.', 'error');
+      return;
+    }
+    try {
+      const [existingSnap, existingCatSnap] = await Promise.all([
+        getDocs(query(collection(db, 'products'), limit(200))),
+        getDocs(query(collection(db, 'categories'), limit(60))),
+      ]);
+      const existingIds = new Set(existingSnap.docs.map((d) => d.id));
+      const existingCatIds = new Set(existingCatSnap.docs.map((d) => d.id));
+      const allSeed = [...SEED_PRODUCTS, ...SEED_SAREES];
+      const missing = allSeed.filter((p) => !existingIds.has(p.id));
+      const missingCats = SEED_CATEGORIES.filter((c) => !existingCatIds.has(c.id));
+      if (missing.length === 0 && missingCats.length === 0) {
+        notify('All catalog products and categories are already in Firestore — nothing overwritten.', 'info');
+        return;
+      }
+      const batch = writeBatch(db);
+      for (const p of missing) {
+        batch.set(doc(db, 'products', p.id), { ...p, updatedAt: new Date().toISOString() });
+      }
+      for (const c of missingCats) {
+        batch.set(doc(db, 'categories', c.id), c);
+      }
+      await batch.commit();
+      if (missing.length > 0) {
+        setProducts((prev) => {
+          const prevIds = new Set(prev.map((x) => x.id));
+          const additions = missing.filter((m) => !prevIds.has(m.id));
+          return [...prev, ...additions].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+        });
+      }
+      if (missingCats.length > 0) {
+        setCategories((prev) => {
+          const prevIds = new Set(prev.map((x) => x.id));
+          const additions = missingCats.filter((m) => !prevIds.has(m.id));
+          return [...prev, ...additions].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+        });
+      }
+      setDbSeeded(true);
+      notify(`Added ${missing.length} new product(s) and ${missingCats.length} new categor(ies) to Firestore without touching existing items.`, 'success');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, 'sync_missing_products');
+    }
+  }, [isAdmin, notify]);
+
+  const cleanupNonAllowedProductsInFirestore = useCallback(async () => {
+    if (!isAdmin) {
+      notify('Please sign in with the authorized admin account first.', 'error');
+      return;
+    }
+    try {
+      const [prodSnap, mediaSnap] = await Promise.all([
+        getDocs(query(collection(db, 'products'), limit(200))),
+        getDocs(query(collection(db, 'media'), limit(300))),
+      ]);
+      const isAllowed = (id: string) => ALLOWED_PRODUCT_IDS.has(id) || ALLOWED_SAREE_IDS.has(id) || id.startsWith('saree-');
+      const toDeleteProducts = prodSnap.docs.filter((d) => !isAllowed(d.id));
+      const toDeleteMedia = mediaSnap.docs.filter((d) => {
+        const m = d.data() as MediaAsset;
+        return Boolean(m.productId && !isAllowed(m.productId)) || isRemovedBaselineImage(m.url);
+      });
+      if (toDeleteProducts.length === 0 && toDeleteMedia.length === 0) {
+        setProducts((prev) => prev.filter((p) => isAllowed(p.id)));
+        notify(`Database is already clean — only the ${SEED_PRODUCTS.length} approved DG SUIT products exist.`, 'info');
+        return;
+      }
+      const batch = writeBatch(db);
+      for (const d of toDeleteProducts) {
+        batch.delete(doc(db, 'products', d.id));
+      }
+      for (const d of toDeleteMedia) {
+        batch.delete(doc(db, 'media', d.id));
+      }
+      await batch.commit();
+      setProducts((prev) => prev.filter((p) => isAllowed(p.id)));
+      setMediaLibrary((prev) =>
+        prev.filter((m) => (!m.productId || isAllowed(m.productId)) && !isRemovedBaselineImage(m.url))
+      );
+      setCart((prev) => prev.filter((i) => isAllowed(i.productId)));
+      setWishlistIds((prev) => prev.filter((id) => isAllowed(id)));
+      notify(
+        `Removed ${toDeleteProducts.length} old product(s) from Firestore. All ${SEED_PRODUCTS.length} suits and uploaded sarees remain untouched.`,
+        'success'
+      );
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, 'cleanup_non_allowed_products');
     }
   }, [isAdmin, notify]);
 
@@ -931,6 +1076,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     addMediaAsset,
     deleteMediaAsset,
     seedDatabaseToFirestore,
+    syncMissingProductsToFirestore,
+    cleanupNonAllowedProductsInFirestore,
     refreshAdminData,
     toast,
     notify,

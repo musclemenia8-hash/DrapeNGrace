@@ -9,7 +9,8 @@ export function HomeView() {
   const vis = settings.homepageSections;
 
   const activeProducts = products.filter((p) => p.status === 'active');
-  const featured = activeProducts.filter((p) => p.isFeatured);
+  const flaggedFeatured = activeProducts.filter((p) => p.isFeatured);
+  const featured = flaggedFeatured.length > 0 ? flaggedFeatured : activeProducts.slice(0, 6);
   const newArrivals = activeProducts.filter((p) => p.isNewArrival);
   const bestSellers = activeProducts.filter((p) => p.isBestSeller);
   const trending = activeProducts.filter((p) => p.isTrending);
