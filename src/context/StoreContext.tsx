@@ -470,16 +470,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             rawSlides.every((s) => Boolean(s.videoUrl) && !containsLegacyVideo(s.videoUrl));
           const sourceSlides = hasAllNewSlides ? rawSlides : SEED_SETTINGS.heroSlides;
           const mergedSlides = sourceSlides.slice(0, 3).map((s, idx) => {
-            const isOldFirstHero =
-              idx === 0 &&
-              Boolean(s.videoUrl) &&
-              s.videoUrl.includes('/assets/opt/video/hero-v2-1.mp4') &&
-              !s.videoUrl.includes('trimmed');
+            const url = s.videoUrl || '';
+            const optimizedVideoMap: Record<number, { match: string[]; opt: string }> = {
+              0: {
+                match: ['/assets/opt/video/hero-v2-1.mp4', '/assets/opt/video/hero-v2-1-trimmed.mp4'],
+                opt: '/assets/opt/video/hero-v2-1-opt.mp4',
+              },
+              1: {
+                match: ['/assets/opt/video/hero-v2-2.mp4'],
+                opt: '/assets/opt/video/hero-v2-2-opt.mp4',
+              },
+              2: {
+                match: ['/assets/opt/video/hero-v2-3.mp4'],
+                opt: '/assets/opt/video/hero-v2-3-opt.mp4',
+              },
+            };
+            const mapEntry = optimizedVideoMap[idx];
+            const shouldUpgrade = Boolean(mapEntry && mapEntry.match.some((m) => url.includes(m)));
             return {
               ...s,
               order: idx + 1,
-              videoUrl: isOldFirstHero ? '/assets/opt/video/hero-v2-1-trimmed.mp4' : s.videoUrl,
-              durationSec: isOldFirstHero ? 9 : s.durationSec,
+              videoUrl: shouldUpgrade ? mapEntry.opt : url,
+              durationSec: 6,
               posterUrl:
                 !s.posterUrl || isRemovedBaselineImage(s.posterUrl)
                   ? SEED_SETTINGS.heroSlides[idx]?.posterUrl || SEED_PRODUCTS[0].primaryImage

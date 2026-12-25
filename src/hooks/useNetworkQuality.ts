@@ -11,6 +11,7 @@ export interface NetworkQuality {
   saveData: boolean;
   isVerySlow: boolean;
   isSlow: boolean;
+  isOnline: boolean;
   allowVideoAutoplay: boolean;
   allowPrefetch: boolean;
   preferCompactImages: boolean;
@@ -27,7 +28,7 @@ function getConnection(): NetworkInformationLike | undefined {
   return nav.connection || nav.mozConnection || nav.webkitConnection;
 }
 
-function readSnapshot(): Omit<NetworkQuality, 'isPageVisible'> {
+function readSnapshot(): Omit<NetworkQuality, 'isPageVisible' | 'isOnline'> {
   const conn = getConnection();
   const effectiveType = conn?.effectiveType || 'unknown';
   const saveData = Boolean(conn?.saveData);
@@ -41,39 +42,55 @@ function readSnapshot(): Omit<NetworkQuality, 'isPageVisible'> {
     saveData,
     isVerySlow,
     isSlow,
-    allowVideoAutoplay: !isSlow && !saveData,
+    // Allow muted inline hero videos on 3G/4G/Wi-Fi/unknown connections instead of silently blocking playback.
+    // Only disable automatic video streaming when the user explicitly enables Data Saver or is on 2G/slow-2g.
+    allowVideoAutoplay: !saveData && effectiveType !== 'slow-2g' && effectiveType !== '2g',
     allowPrefetch: !isSlow && !saveData,
     preferCompactImages: isSlow || saveData,
   };
 }
 
 /**
- * Progressive, feature-detected network awareness hook.
- * Safely defaults to balanced settings when the Network Information API is unavailable.
+ * Progressive, feature-detected network and connectivity awareness hook.
+ * Safely defaults to balanced playback when the Network Information API is unavailable.
  */
 export function useNetworkQuality(): NetworkQuality {
-  const [net, setNet] = useState<Omit<NetworkQuality, 'isPageVisible'>>(() => readSnapshot());
+  const [net, setNet] = useState<Omit<NetworkQuality, 'isPageVisible' | 'isOnline'>>(() =>
+    readSnapshot()
+  );
   const [isPageVisible, setIsPageVisible] = useState<boolean>(() =>
     typeof document === 'undefined' ? true : !document.hidden
+  );
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator === 'undefined' ? true : navigator.onLine !== false
   );
 
   useEffect(() => {
     const conn = getConnection();
     const handleConnChange = () => setNet(readSnapshot());
     const handleVisibility = () => setIsPageVisible(!document.hidden);
+    const handleOnline = () => {
+      setIsOnline(true);
+      setNet(readSnapshot());
+    };
+    const handleOffline = () => setIsOnline(false);
 
     if (conn && typeof conn.addEventListener === 'function') {
       conn.addEventListener('change', handleConnChange);
     }
     document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
 
     return () => {
       if (conn && typeof conn.removeEventListener === 'function') {
         conn.removeEventListener('change', handleConnChange);
       }
       document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
     };
   }, []);
 
-  return { ...net, isPageVisible };
+  return { ...net, isPageVisible, isOnline };
 }

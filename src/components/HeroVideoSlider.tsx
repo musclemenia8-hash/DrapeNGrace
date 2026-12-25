@@ -6,9 +6,11 @@ import { OptimizedImage } from './OptimizedImage';
 import { HeroOwnerIntro } from './HeroOwnerIntro';
 import type { HeroSlide } from '../types/store';
 
-const OWNER_INTRO_DURATION_MS = 5200;
-const CROSSFADE_DURATION_MS = 1050;
-const PRELOAD_NEXT_DELAY_MS = 2200;
+// Fixed 4-slide sequence: OWNER IMAGE (0) -> VIDEO 1 (1) -> VIDEO 2 (2) -> VIDEO 3 (3) -> REPEAT
+const SLIDE_DURATION_MS = 6000;
+const CROSSFADE_DURATION_MS = 900;
+const PRELOAD_VIDEO_DELAY_MS = 1000;
+const FAILED_VIDEO_SKIP_MS = 500;
 
 function getWebpPoster(url: string): string | null {
   if (url.startsWith('/assets/opt/video/') && url.endsWith('.jpg')) {
@@ -61,10 +63,10 @@ const SlidePoster = memo(function SlidePoster({
 
 export function HeroVideoSlider() {
   const { settings, navigate } = useStore();
-  const { allowVideoAutoplay, allowPrefetch, isPageVisible } = useNetworkQuality();
+  const { allowVideoAutoplay, allowPrefetch, isPageVisible, isOnline } = useNetworkQuality();
 
-  // Memoize sorted slides to avoid churning effects on unrelated store updates
-  const slides = useMemo(
+  // Memoize sorted 3 campaign video slides in their exact original order
+  const videoSlides = useMemo(
     () =>
       [...(settings.heroSlides || [])]
         .filter((s) => Boolean(s.videoUrl) || Boolean(s.posterUrl))
@@ -74,38 +76,87 @@ export function HeroVideoSlider() {
   );
 
   const hasOwnerIntro = Boolean(settings.ownerIntroImageUrl);
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [prevIndex, setPrevIndex] = useState<number | null>(null);
+  // Total slots: if owner photo exists -> 4 slots [Owner, Video 1, Video 2, Video 3]; otherwise [Video 1, Video 2, Video 3]
+  const totalSlots = hasOwnerIntro ? videoSlides.length + 1 : videoSlides.length;
+
+  const [activeSlot, setActiveSlot] = useState(0);
+  const [prevSlot, setPrevSlot] = useState<number | null>(null);
   const [cycleKey, setCycleKey] = useState(0);
-  const [introActive, setIntroActive] = useState<boolean>(hasOwnerIntro);
   const [isPaused, setIsPaused] = useState(false);
   const [failedVideos, setFailedVideos] = useState<Record<string, boolean>>({});
   const [readyVideos, setReadyVideos] = useState<Record<string, boolean>>({});
-  const [preloadNext, setPreloadNext] = useState(false);
+  // Persist mounted video indices once preloaded so loops play instantly from cache with zero re-downloads
+  const [mountedVideoIndices, setMountedVideoIndices] = useState<Record<number, boolean>>({});
+
   const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
-  const advancingRef = useRef(false);
+  const wasOnlineRef = useRef(isOnline);
 
-  // Guard index when slide list updates dynamically
+  // Guard activeSlot if slide list shrinks dynamically
   useEffect(() => {
-    if (slides.length > 0 && activeIndex >= slides.length) {
-      setActiveIndex(0);
-      setPrevIndex(null);
+    if (totalSlots > 0 && activeSlot >= totalSlots) {
+      setActiveSlot(0);
+      setPrevSlot(null);
     }
-  }, [slides.length, activeIndex]);
+  }, [totalSlots, activeSlot]);
 
-  const safeIndex = slides.length > 0 ? Math.min(activeIndex, slides.length - 1) : 0;
-  const nextIndex = slides.length > 1 ? (safeIndex + 1) % slides.length : safeIndex;
-  const activeSlide = slides[safeIndex];
-  const activeHasVideo =
-    allowVideoAutoplay && Boolean(activeSlide?.videoUrl) && !failedVideos[activeSlide?.id || ''];
-
-  // Cleanly release the outgoing slide AFTER the crossfade finishes so no two video streams run long-term
+  // Recover failed videos automatically when network connectivity returns
   useEffect(() => {
-    if (prevIndex === null) return;
-    const prevSlideId = slides[prevIndex]?.id;
+    if (!wasOnlineRef.current && isOnline) {
+      setFailedVideos({});
+    }
+    wasOnlineRef.current = isOnline;
+  }, [isOnline]);
+
+  // If video autoplay becomes disabled (e.g. Data Saver), release mounted decoders cleanly
+  useEffect(() => {
+    if (!allowVideoAutoplay) {
+      setMountedVideoIndices({});
+      setReadyVideos({});
+    }
+  }, [allowVideoAutoplay]);
+
+  const isOwnerActive = hasOwnerIntro && activeSlot === 0;
+  const wasOwnerOutgoing = hasOwnerIntro && prevSlot === 0 && activeSlot !== 0;
+
+  // Map current/previous slot index to videoSlides index (-1 means owner slot)
+  const activeVideoIdx = hasOwnerIntro ? activeSlot - 1 : activeSlot;
+  const prevVideoIdx =
+    prevSlot === null ? -1 : hasOwnerIntro ? prevSlot - 1 : prevSlot;
+  const activeSlide = activeVideoIdx >= 0 ? videoSlides[activeVideoIdx] : videoSlides[0];
+  const nextVideoIdx =
+    videoSlides.length === 0
+      ? -1
+      : activeVideoIdx < 0
+        ? 0
+        : activeVideoIdx + 1 < videoSlides.length
+          ? activeVideoIdx + 1
+          : -1;
+
+  // Single centralized transition helper with clean outgoing release
+  const goToSlot = useCallback(
+    (targetSlot: number) => {
+      if (totalSlots <= 0) return;
+      const bounded = ((targetSlot % totalSlots) + totalSlots) % totalSlots;
+      setActiveSlot((current) => {
+        if (bounded === current) return current;
+        setPrevSlot(current);
+        if (hasOwnerIntro && bounded === 0) {
+          setCycleKey((k) => k + 1);
+        }
+        return bounded;
+      });
+    },
+    [totalSlots, hasOwnerIntro]
+  );
+
+  // Release outgoing slide strictly AFTER the 900ms crossfade finishes
+  useEffect(() => {
+    if (prevSlot === null) return;
+    const outgoingVideoIdx = hasOwnerIntro ? prevSlot - 1 : prevSlot;
+    const outgoingSlideId = outgoingVideoIdx >= 0 ? videoSlides[outgoingVideoIdx]?.id : null;
     const timer = window.setTimeout(() => {
-      if (prevSlideId) {
-        const el = videoRefs.current[prevSlideId];
+      if (outgoingSlideId) {
+        const el = videoRefs.current[outgoingSlideId];
         if (el) {
           el.pause();
           try {
@@ -115,89 +166,103 @@ export function HeroVideoSlider() {
           }
         }
       }
-      setPrevIndex(null);
-      advancingRef.current = false;
-    }, CROSSFADE_DURATION_MS + 80);
+      setPrevSlot(null);
+    }, CROSSFADE_DURATION_MS + 60);
     return () => window.clearTimeout(timer);
-  }, [prevIndex, slides]);
+  }, [prevSlot, hasOwnerIntro, videoSlides]);
 
-  // Run exact 6-second cinematic owner intro BEFORE the first Hero Banner video starts
+  // Smart progressive video mounting & preloading (never downloads all 3 large videos at once)
   useEffect(() => {
-    if (!hasOwnerIntro || safeIndex !== 0 || !isPageVisible || !introActive) {
+    if (!allowVideoAutoplay || !isOnline || videoSlides.length === 0) return;
+
+    // Immediately mount the active video slide so it starts playing without delay
+    if (activeVideoIdx >= 0 && videoSlides[activeVideoIdx]?.videoUrl && !failedVideos[videoSlides[activeVideoIdx].id]) {
+      setMountedVideoIndices((prev) => (prev[activeVideoIdx] ? prev : { ...prev, [activeVideoIdx]: true }));
+    }
+
+    // Defer preloading only the SINGLE next video (after Owner Image settles or active video starts)
+    if (nextVideoIdx < 0 || !isPageVisible || isPaused) return;
+    const nextSlide = videoSlides[nextVideoIdx];
+    if (!nextSlide?.videoUrl || failedVideos[nextSlide.id] || mountedVideoIndices[nextVideoIdx]) {
       return;
     }
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // On slow connections, only preload Video 1 right before it plays (not extra background videos)
+    if (!allowPrefetch && activeVideoIdx >= 0) return;
 
     const timer = window.setTimeout(() => {
-      setIntroActive(false);
-    }, prefersReduced ? 3000 : OWNER_INTRO_DURATION_MS);
+      setMountedVideoIndices((prev) => (prev[nextVideoIdx] ? prev : { ...prev, [nextVideoIdx]: true }));
+    }, PRELOAD_VIDEO_DELAY_MS);
 
-    return () => window.clearTimeout(timer);
-  }, [hasOwnerIntro, safeIndex, cycleKey, isPageVisible, introActive]);
-
-  // Defer preloading the single next video until after active video begins (never loads all 3 at once)
-  useEffect(() => {
-    setPreloadNext(false);
-    if (!allowVideoAutoplay || !allowPrefetch || slides.length <= 1 || isPaused || !isPageVisible) {
-      return;
-    }
-    const delay = introActive ? Math.max(2000, OWNER_INTRO_DURATION_MS - 2600) : PRELOAD_NEXT_DELAY_MS;
-    const timer = window.setTimeout(() => {
-      setPreloadNext(true);
-    }, delay);
-    return () => window.clearTimeout(timer);
-  }, [safeIndex, introActive, isPaused, isPageVisible, allowVideoAutoplay, allowPrefetch, slides.length]);
-
-  const advanceToIndex = useCallback(
-    (targetIdx: number, completedFullCycle = false) => {
-      if (slides.length === 0) return;
-      const bounded = ((targetIdx % slides.length) + slides.length) % slides.length;
-      if (bounded === safeIndex && !completedFullCycle) return;
-      advancingRef.current = true;
-      setPrevIndex(safeIndex);
-      setActiveIndex(bounded);
-      if (completedFullCycle && bounded === 0 && hasOwnerIntro) {
-        setCycleKey((k) => k + 1);
-        setIntroActive(true);
-      } else {
-        setIntroActive(false);
-      }
-    },
-    [slides.length, safeIndex, hasOwnerIntro]
-  );
-
-  // Fallback timer for poster-only slides, blocked autoplay, or stalled videos
-  useEffect(() => {
-    if (introActive || isPaused || !isPageVisible || slides.length <= 1) return;
-    const baseSec = Math.max(6, activeSlide?.durationSec || 10);
-    // Give active videos a comfortable grace period past natural end before forcing advance
-    const ms = activeHasVideo ? (baseSec + 3.5) * 1000 : baseSec * 1000;
-    const timer = window.setTimeout(() => {
-      const next = (safeIndex + 1) % slides.length;
-      advanceToIndex(next, safeIndex === slides.length - 1);
-    }, ms);
     return () => window.clearTimeout(timer);
   }, [
-    introActive,
-    safeIndex,
-    isPaused,
+    allowVideoAutoplay,
+    allowPrefetch,
+    isOnline,
     isPageVisible,
-    slides.length,
-    activeSlide?.durationSec,
-    activeHasVideo,
-    advanceToIndex,
+    isPaused,
+    activeVideoIdx,
+    nextVideoIdx,
+    videoSlides,
+    failedVideos,
+    mountedVideoIndices,
   ]);
 
-  // Synchronized playback controller: only the active slide plays; outgoing pauses after crossfade
+  // Single deterministic 6-second slideshow timer — Owner (6s) -> Video 1 (6s) -> Video 2 (6s) -> Video 3 (6s) -> Repeat
   useEffect(() => {
-    slides.forEach((slide, idx) => {
+    if (isPaused || !isPageVisible || totalSlots <= 1) return;
+
+    const activeVideo = activeVideoIdx >= 0 ? videoSlides[activeVideoIdx] : null;
+    const activeVideoFailed = Boolean(activeVideo && failedVideos[activeVideo.id]);
+    const allVideosFailed =
+      videoSlides.length > 0 && videoSlides.every((s) => !s.videoUrl || Boolean(failedVideos[s.id]));
+
+    // If a single video failed to load while online, gracefully skip past it without stalling.
+    // If all videos failed (e.g. offline), hold each poster cleanly for the standard 6s cycle.
+    const delayMs =
+      activeVideoFailed && !allVideosFailed && isOnline ? FAILED_VIDEO_SKIP_MS : SLIDE_DURATION_MS;
+
+    const timer = window.setTimeout(() => {
+      goToSlot(activeSlot + 1);
+    }, delayMs);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    activeSlot,
+    activeVideoIdx,
+    isPaused,
+    isPageVisible,
+    isOnline,
+    totalSlots,
+    videoSlides,
+    failedVideos,
+    goToSlot,
+  ]);
+
+  // Synchronized playback controller: guarantees ONLY the active video plays and restarts cleanly from 0
+  useEffect(() => {
+    videoSlides.forEach((slide, idx) => {
       const el = videoRefs.current[slide.id];
       if (!el) return;
-      if (idx === safeIndex && !introActive && !isPaused && isPageVisible && allowVideoAutoplay) {
-        if (el.ended) {
+
+      const shouldPlay =
+        idx === activeVideoIdx &&
+        !isOwnerActive &&
+        !isPaused &&
+        isPageVisible &&
+        allowVideoAutoplay &&
+        isOnline &&
+        !failedVideos[slide.id];
+
+      if (shouldPlay) {
+        el.muted = true;
+        el.defaultMuted = true;
+        // Re-check readyState immediately so cached videos reveal without waiting for another event
+        if (el.readyState >= 2) {
+          setReadyVideos((prev) => (prev[slide.id] ? prev : { ...prev, [slide.id]: true }));
+        }
+        // Start from the beginning when newly entering this slide (not when resuming from pause)
+        if (idx !== prevVideoIdx && el.ended) {
           try {
             el.currentTime = 0;
           } catch {
@@ -206,13 +271,22 @@ export function HeroVideoSlider() {
         }
         const playPromise = el.play();
         if (playPromise && typeof playPromise.catch === 'function') {
-          playPromise.catch(() => {
-            // Autoplay blocked by browser policy; crisp poster remains seamlessly visible
+          playPromise.catch((err) => {
+            // Retry once if interrupted by a quick transition/AbortError
+            if (err?.name === 'AbortError' && el.isConnected) {
+              window.setTimeout(() => {
+                if (!el.paused) return;
+                el.play().catch(() => {
+                  // Autoplay blocked by browser policy; crisp WebP poster remains seamlessly visible
+                });
+              }, 120);
+            }
           });
         }
-      } else if (idx !== prevIndex) {
+      } else if (idx !== prevVideoIdx) {
         el.pause();
-        if (idx === safeIndex && introActive) {
+        // Pre-rewind inactive slides so next activation starts cleanly at frame 0
+        if (el.currentTime > 0 && idx !== activeVideoIdx) {
           try {
             el.currentTime = 0;
           } catch {
@@ -221,9 +295,20 @@ export function HeroVideoSlider() {
         }
       }
     });
-  }, [safeIndex, prevIndex, introActive, isPaused, isPageVisible, allowVideoAutoplay, slides]);
+  }, [
+    activeVideoIdx,
+    prevVideoIdx,
+    isOwnerActive,
+    isPaused,
+    isPageVisible,
+    allowVideoAutoplay,
+    isOnline,
+    failedVideos,
+    mountedVideoIndices,
+    videoSlides,
+  ]);
 
-  // Cleanup all video refs on unmount to avoid leaked decoders on mobile
+  // Clean up all video elements on unmount to prevent leaked hardware decoders on mobile
   useEffect(() => {
     const refs = videoRefs.current;
     return () => {
@@ -237,96 +322,90 @@ export function HeroVideoSlider() {
     };
   }, []);
 
-  if (slides.length === 0) return null;
+  if (videoSlides.length === 0) return null;
 
-  const goPrev = () => advanceToIndex(safeIndex - 1, false);
-  const goNext = () => advanceToIndex(safeIndex + 1, safeIndex === slides.length - 1);
-  const showingOwnerIntro = hasOwnerIntro && introActive && safeIndex === 0;
+  const markVideoReady = (slideId: string) => {
+    setReadyVideos((prev) => (prev[slideId] ? prev : { ...prev, [slideId]: true }));
+  };
+
+  const handleVideoError = (slideId: string) => {
+    setFailedVideos((prev) => (prev[slideId] ? prev : { ...prev, [slideId]: true }));
+    setReadyVideos((prev) => (prev[slideId] ? { ...prev, [slideId]: false } : prev));
+  };
+
+  const goPrev = () => goToSlot(activeSlot - 1);
+  const goNext = () => goToSlot(activeSlot + 1);
 
   return (
     <section
       aria-label="Featured campaign showcase"
       className={
-        showingOwnerIntro
+        isOwnerActive
           ? 'relative w-full aspect-[9/16] sm:w-[calc(min(86vh,780px)*9/16)] sm:max-w-full sm:h-[min(86vh,780px)] mx-auto bg-transparent overflow-hidden'
           : 'relative w-full h-[64vh] min-h-[380px] sm:h-[68vh] sm:min-h-[440px] max-h-[760px] bg-[#2F221D] overflow-hidden'
       }
     >
-      {slides.map((slide, idx) => {
-        const isActive = idx === safeIndex;
-        const isOutgoing = idx === prevIndex && prevIndex !== safeIndex;
-        const isUpcoming = preloadNext && idx === nextIndex && slides.length > 1;
+      {/* Slides 2, 3, 4: Three campaign videos with crisp WebP posters underneath */}
+      {videoSlides.map((slide, idx) => {
+        const isActiveVideo = !isOwnerActive && idx === activeVideoIdx;
+        const isOutgoingVideo = idx === prevVideoIdx && idx !== activeVideoIdx;
+        const isBackgroundDuringOwner = isOwnerActive && idx === 0;
+        const isUpcomingVideo = idx === nextVideoIdx;
         const canStreamVideo =
           allowVideoAutoplay && Boolean(slide.videoUrl) && !failedVideos[slide.id];
-        // Efficient source management: mount ONLY active, brief outgoing crossfade, or single preloaded next
-        const shouldMountVideo = canStreamVideo && (isActive || isOutgoing || isUpcoming);
+        const shouldMountVideo = canStreamVideo && Boolean(mountedVideoIndices[idx]);
         const videoReady = Boolean(readyVideos[slide.id]);
-        const videoVisible = shouldMountVideo && !introActive && videoReady;
+        const videoVisible = shouldMountVideo && videoReady && !isOwnerActive;
 
-        // Z-index choreography: keep first slide poster visible behind owner intro fade-out (zero blank peach frame)
-        const layerClasses = isActive
-          ? showingOwnerIntro
+        // Layer ordering ensures outgoing slide stays solid underneath incoming 900ms crossfade
+        const layerClasses = isActiveVideo
+          ? 'opacity-100 z-20'
+          : isOutgoingVideo
             ? 'opacity-100 z-10 pointer-events-none'
-            : 'opacity-100 z-20'
-          : isOutgoing && !showingOwnerIntro
-            ? 'opacity-100 z-10 pointer-events-none'
-            : 'opacity-0 z-0 pointer-events-none';
+            : isBackgroundDuringOwner
+              ? 'opacity-100 z-10 pointer-events-none'
+              : 'opacity-0 z-0 pointer-events-none';
 
         return (
           <div
             key={slide.id}
-            aria-hidden={!isActive}
-            className={`absolute inset-0 transition-opacity duration-[1050ms] ease-in-out will-change-[opacity] ${layerClasses}`}
+            aria-hidden={!isActiveVideo}
+            className={`absolute inset-0 transition-opacity duration-[900ms] ease-in-out will-change-[opacity] ${layerClasses}`}
           >
-            {/* Always render crisp WebP/JPG poster underneath to prevent black frames or CLS */}
+            {/* Always render crisp WebP/JPG poster underneath to prevent black frames or blank flashes */}
             <SlidePoster
               slide={slide}
               priority={idx === 0}
-              animateFallback={(!canStreamVideo || !videoReady) && isActive && !introActive}
+              animateFallback={(!canStreamVideo || !videoReady) && isActiveVideo}
             />
 
-            {/* Optimized muted HTML5 video — preloads active first, lazy-buffers only next slide */}
+            {/* Persistent muted inline HTML5 video — faststart H.264 MP4, cached across loops */}
             {shouldMountVideo && (
               <video
                 ref={(node) => {
                   if (node) {
                     node.defaultMuted = true;
                     node.muted = true;
+                    node.setAttribute('webkit-playsinline', 'true');
                   }
                   videoRefs.current[slide.id] = node;
                 }}
                 src={slide.videoUrl}
                 poster={slide.posterUrl}
                 muted
-                loop={slides.length <= 1}
                 playsInline
+                loop
                 disablePictureInPicture
-                autoPlay={isActive && !introActive && !isPaused && isPageVisible}
-                preload={isActive ? 'auto' : isUpcoming ? 'metadata' : 'none'}
-                onLoadedData={() =>
-                  setReadyVideos((prev) => (prev[slide.id] ? prev : { ...prev, [slide.id]: true }))
+                preload={
+                  isActiveVideo || (isUpcomingVideo && (allowPrefetch || isOwnerActive))
+                    ? 'auto'
+                    : 'metadata'
                 }
-                onCanPlay={() =>
-                  setReadyVideos((prev) => (prev[slide.id] ? prev : { ...prev, [slide.id]: true }))
-                }
-                onEnded={() => {
-                  if (
-                    isActive &&
-                    !introActive &&
-                    !isPaused &&
-                    slides.length > 1 &&
-                    !advancingRef.current
-                  ) {
-                    advanceToIndex(safeIndex + 1, safeIndex === slides.length - 1);
-                  }
-                }}
-                onError={() =>
-                  setFailedVideos((prev) => ({
-                    ...prev,
-                    [slide.id]: true,
-                  }))
-                }
-                className={`absolute inset-0 w-full h-full object-cover object-top transition-opacity duration-700 ease-out will-change-[opacity] ${
+                onLoadedData={() => markVideoReady(slide.id)}
+                onCanPlay={() => markVideoReady(slide.id)}
+                onPlaying={() => markVideoReady(slide.id)}
+                onError={() => handleVideoError(slide.id)}
+                className={`absolute inset-0 w-full h-full object-cover object-top transition-opacity duration-500 ease-out will-change-[opacity] ${
                   videoVisible ? 'opacity-100' : 'opacity-0'
                 }`}
               />
@@ -338,15 +417,16 @@ export function HeroVideoSlider() {
         );
       })}
 
-      {/* 6-second Cinematic Owner Introduction played strictly BEFORE the hero video */}
+      {/* Slide 1: 6-second Cinematic Owner Introduction with seamless 900ms crossfade */}
       <HeroOwnerIntro
         imageUrl={settings.ownerIntroImageUrl}
-        active={showingOwnerIntro}
+        active={isOwnerActive}
+        isFadingOut={wasOwnerOutgoing}
         cycleKey={cycleKey}
       />
 
-      {/* Minimal editorial overlay */}
-      {!showingOwnerIntro && (
+      {/* Minimal editorial overlay (hidden while Owner Image displays, fades smoothly on video slides) */}
+      {!isOwnerActive && (
         <div className="relative z-30 h-full max-w-7xl mx-auto px-5 sm:px-10 pb-16 sm:pb-16 flex flex-col justify-end pointer-events-none transition-opacity duration-700 opacity-100">
           <div className="max-w-lg text-[#FFF8EE] pointer-events-auto">
             <h1 className="font-serif text-[clamp(2.2rem,5vw,4rem)] font-bold leading-[1.06] tracking-[0.02em] text-balance drop-shadow-[0_2px_10px_rgba(0,0,0,0.4)]">
@@ -385,34 +465,39 @@ export function HeroVideoSlider() {
       {/* Controls & Slide Progress */}
       <div
         className={`absolute z-40 flex items-center gap-2.5 sm:gap-3 ${
-          showingOwnerIntro
+          isOwnerActive
             ? 'bottom-2.5 right-2.5 sm:bottom-3.5 sm:right-4'
             : 'bottom-5 right-5 sm:bottom-6 sm:right-10'
         }`}
       >
-        {showingOwnerIntro && (
+        {isOwnerActive && (
           <button
             type="button"
-            onClick={() => setIntroActive(false)}
+            onClick={() => goToSlot(1)}
             className="px-3 sm:px-3.5 h-7 sm:h-8 rounded-full bg-[#2A1419]/68 backdrop-blur-sm text-[#FFF4DE] border border-[#E8C57B]/50 text-[10.5px] sm:text-[11px] font-semibold tracking-[0.06em] uppercase hover:bg-[#2A1419]/88 cursor-pointer"
           >
             Skip Intro
           </button>
         )}
-        {!showingOwnerIntro && (
+        {!isOwnerActive && (
           <>
             <div className="flex items-center gap-2">
-              {slides.map((s, idx) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => advanceToIndex(idx, false)}
-                  aria-label={`View slide ${idx + 1}: ${s.title}`}
-                  className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                    idx === safeIndex ? 'w-8 bg-[#FFE4D1]' : 'w-2.5 bg-[#FFF7EC]/50 hover:bg-[#FFF7EC]/80'
-                  }`}
-                />
-              ))}
+              {videoSlides.map((s, idx) => {
+                const targetSlot = hasOwnerIntro ? idx + 1 : idx;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => goToSlot(targetSlot)}
+                    aria-label={`View slide ${idx + 1}: ${s.title}`}
+                    className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                      idx === activeVideoIdx
+                        ? 'w-8 bg-[#FFE4D1]'
+                        : 'w-2.5 bg-[#FFF7EC]/50 hover:bg-[#FFF7EC]/80'
+                    }`}
+                  />
+                );
+              })}
             </div>
             <button
               type="button"

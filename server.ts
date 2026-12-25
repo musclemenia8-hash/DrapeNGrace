@@ -62,6 +62,7 @@ async function startServer() {
       lastModified: true,
       setHeaders(res) {
         res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        res.setHeader('Accept-Ranges', 'bytes');
       },
     })
   );
@@ -73,6 +74,7 @@ async function startServer() {
       lastModified: true,
       setHeaders(res) {
         res.setHeader('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400');
+        res.setHeader('Accept-Ranges', 'bytes');
       },
     })
   );
