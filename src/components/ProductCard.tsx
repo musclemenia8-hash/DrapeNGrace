@@ -12,7 +12,7 @@ interface ProductCardProps {
 }
 
 export const ProductCard = memo(function ProductCard({ product, priority = false }: ProductCardProps) {
-  const { navigate, isWishlisted, toggleWishlist, setQuickViewProduct, addToCart } = useStore();
+  const { navigate, isWishlisted, toggleWishlist, setQuickViewProduct, addToCart, openBuyNowModal } = useStore();
   const { allowPrefetch, preferCompactImages } = useNetworkQuality();
   const [hovered, setHovered] = useState(false);
 
@@ -110,29 +110,34 @@ export const ProductCard = memo(function ProductCard({ product, priority = false
             </p>
           )}
 
-          {/* Premium Price & Discount Summary */}
+          {/* Premium Price, Size & Discount Summary */}
           <div className="relative z-10 mt-2.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 tabular-nums">
             {isPricePending ? (
               <>
-                <span className="text-[15.5px] sm:text-[17px] font-bold text-[#452425] tracking-[0.015em]">
+                <span className="text-[15px] sm:text-[16.5px] font-bold text-[#452425] tracking-[0.015em]">
                   Price Pending
                 </span>
-                <span className="text-[12.5px] sm:text-[13.5px] font-medium text-[#4E2F31]">
-                  Enquire for details
+                <span className="text-[12.5px] sm:text-[13.5px] font-semibold text-[#4E2F31]">
+                  · Size Pending
                 </span>
               </>
             ) : (
               <>
-                <span className="text-[19.5px] sm:text-[22.5px] font-bold text-[#180C09] tracking-[0.01em]">
+                <span className="text-[19px] sm:text-[22px] font-bold text-[#180C09] tracking-[0.01em]">
                   {formatINR(product.sellingPrice)}
                 </span>
+                {!isSizePending && product.sizes[0] && (
+                  <span className="text-[12.5px] sm:text-[13.5px] font-bold text-[#452425] tracking-[0.02em]">
+                    · {product.sizes[0] === 'Free Size' ? 'Free Size' : `Size ${product.sizes.join(', ')}`}
+                  </span>
+                )}
                 {product.originalPrice && product.originalPrice > product.sellingPrice && (
                   <>
-                    <span className="text-[14px] sm:text-[15.5px] text-[#553236] line-through">
+                    <span className="text-[13.5px] sm:text-[15px] text-[#553236] line-through">
                       {formatINR(product.originalPrice)}
                     </span>
                     {discountPct && (
-                      <span className="text-[13px] sm:text-[14px] font-bold text-[#6E1A26]">
+                      <span className="text-[12.5px] sm:text-[13.5px] font-bold text-[#6E1A26]">
                         {discountPct}% off
                       </span>
                     )}
@@ -147,32 +152,24 @@ export const ProductCard = memo(function ProductCard({ product, priority = false
             </p>
           )}
 
-          {/* Touch-friendly Actions */}
-          <div className="relative z-10 mt-auto pt-3.5 sm:pt-4 flex items-center gap-2">
+          {/* Exactly Two Primary Purchase Buttons: BUY NOW & ADD TO CART */}
+          <div className="relative z-10 mt-auto pt-3.5 sm:pt-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <button
+              type="button"
+              disabled={!canPurchase}
+              onClick={() => openBuyNowModal(product, product.sizes[0] || 'Standard', product.colors[0], 1)}
+              className="flex-1 min-w-0 min-h-[42px] sm:h-11 rounded-full bg-[#C98E96] hover:bg-[#B87A83] active:scale-[0.985] text-white text-[13px] sm:text-[13.5px] font-bold tracking-[0.04em] uppercase flex items-center justify-center disabled:opacity-50 disabled:hover:bg-[#C98E96] disabled:cursor-not-allowed transition-all cursor-pointer whitespace-nowrap px-3 shadow-[0_6px_14px_rgba(148,88,97,0.28)]"
+            >
+              {canPurchase ? 'BUY NOW' : isPricePending || isSizePending ? 'PENDING' : 'SOLD OUT'}
+            </button>
             <button
               type="button"
               disabled={!canPurchase}
               onClick={() => addToCart(product, product.sizes[0] || 'Standard', product.colors[0])}
-              className="flex-1 min-w-0 min-h-[44px] sm:h-11 rounded-full bg-[#2C1819] text-[#FCF4F4] text-[13.5px] sm:text-[15px] font-bold tracking-[0.01em] flex items-center justify-center gap-1.5 hover:bg-[#1D0F10] disabled:opacity-60 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap px-2.5 sm:px-3.5 shadow-xs"
+              className="flex-1 min-w-0 min-h-[42px] sm:h-11 rounded-full bg-[#2C1819] hover:bg-[#1D0F10] active:scale-[0.985] text-[#FCF4F4] text-[12.5px] sm:text-[13px] font-bold tracking-[0.03em] uppercase flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer whitespace-nowrap px-2.5 shadow-xs"
             >
               <ShoppingBag className="w-3.5 h-3.5 shrink-0" strokeWidth={2.2} />
-              {canPurchase ? (
-                <>
-                  <span className="sm:hidden">Add</span>
-                  <span className="hidden sm:inline">Add to Cart</span>
-                </>
-              ) : isPricePending || isSizePending ? (
-                <span>Pending</span>
-              ) : (
-                <span>Sold Out</span>
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('product', { productId: product.id })}
-              className="min-h-[44px] sm:h-11 px-3.5 sm:px-4 rounded-full border-[1.5px] border-[#452425]/80 text-[#1D0F0C] text-[13.5px] sm:text-[15px] font-semibold hover:bg-[#FCF4F4]/85 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-            >
-              View
+              <span>{canPurchase ? 'ADD TO CART' : 'UNAVAILABLE'}</span>
             </button>
           </div>
         </div>

@@ -12,6 +12,7 @@ import { NavigationDrawer } from './components/NavigationDrawer';
 import { FloatingBottomNav } from './components/FloatingBottomNav';
 import { Footer } from './components/Footer';
 import { QuickViewModal } from './components/QuickViewModal';
+import { BuyNowModal } from './components/BuyNowModal';
 import { Toast } from './components/Toast';
 import { HomeView } from './views/HomeView';
 
@@ -93,6 +94,7 @@ function StoreShell() {
       <Footer />
       <FloatingBottomNav />
       <QuickViewModal />
+      <BuyNowModal />
       <Toast />
     </div>
   );

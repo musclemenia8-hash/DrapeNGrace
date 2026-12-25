@@ -6,7 +6,7 @@ import { getXsJpgUrl, getXsUrl, handleImageFallback } from '../lib/imageUrl';
 import { OptimizedImage } from './OptimizedImage';
 
 export function QuickViewModal() {
-  const { quickViewProduct, setQuickViewProduct, addToCart, isWishlisted, toggleWishlist, navigate } = useStore();
+  const { quickViewProduct, setQuickViewProduct, addToCart, openBuyNowModal, isWishlisted, toggleWishlist, navigate } = useStore();
   const [selectedSize, setSelectedSize] = useState('');
   const [activeImg, setActiveImg] = useState('');
 
@@ -59,7 +59,7 @@ export function QuickViewModal() {
               variant="full"
               sizes="(max-width: 768px) 92vw, 380px"
               priority
-              className="w-full h-full object-contain"
+              className="w-full h-full object-cover object-top"
             />
           </div>
           {quickViewProduct.images.length > 1 && (
@@ -100,10 +100,15 @@ export function QuickViewModal() {
           </h2>
           <p className="mt-3 flex flex-wrap items-baseline gap-2.5 text-[24px] font-bold text-[#2E1E19] tabular-nums">
             {isPricePending ? (
-              <span className="text-[20px] text-[#5F3A3A]">Price Pending</span>
+              <span className="text-[20px] text-[#5F3A3A]">Price Pending · Size Pending</span>
             ) : (
               <>
                 <span>{formatINR(quickViewProduct.sellingPrice)}</span>
+                {!isSizePending && quickViewProduct.sizes[0] && (
+                  <span className="text-[15px] font-bold text-[#5F3A3A]">
+                    · {quickViewProduct.sizes[0] === 'Free Size' ? 'Free Size' : `Size ${quickViewProduct.sizes.join(', ')}`}
+                  </span>
+                )}
                 {quickViewProduct.originalPrice && quickViewProduct.originalPrice > quickViewProduct.sellingPrice && (
                   <>
                     <span className="text-[15px] text-[#6E474B] line-through font-medium">
@@ -172,6 +177,18 @@ export function QuickViewModal() {
           </div>
 
           <div className="mt-auto pt-6 space-y-2.5">
+            <button
+              type="button"
+              disabled={!canPurchase}
+              onClick={() => {
+                const p = quickViewProduct;
+                setQuickViewProduct(null);
+                openBuyNowModal(p, selectedSize || p.sizes[0] || 'Standard', p.colors[0], 1);
+              }}
+              className="w-full h-11 rounded-full bg-[#C98E96] hover:bg-[#B87A83] text-white text-[14.5px] font-bold tracking-[0.05em] uppercase transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed shadow-[0_6px_16px_rgba(184,122,131,0.3)]"
+            >
+              {canPurchase ? 'BUY NOW' : isPricePending || isSizePending ? 'PENDING SETUP' : 'SOLD OUT'}
+            </button>
             <div className="flex gap-2">
               <button
                 type="button"
@@ -180,10 +197,10 @@ export function QuickViewModal() {
                   addToCart(quickViewProduct, selectedSize, quickViewProduct.colors[0]);
                   setQuickViewProduct(null);
                 }}
-                className="flex-1 h-11 rounded-full bg-[#49352F] text-[#F3E8D5] text-sm font-semibold flex items-center justify-center gap-2 hover:bg-[#3A2924] transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                className="flex-1 h-11 rounded-full bg-[#49352F] text-[#F3E8D5] text-sm font-semibold uppercase tracking-[0.03em] flex items-center justify-center gap-2 hover:bg-[#3A2924] transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
               >
                 <ShoppingBag className="w-4 h-4" />
-                <span>{canPurchase ? 'Add to Cart' : isPricePending || isSizePending ? 'Pending Setup' : 'Sold Out'}</span>
+                <span>{canPurchase ? 'ADD TO CART' : isPricePending || isSizePending ? 'PENDING' : 'SOLD OUT'}</span>
               </button>
               <button
                 type="button"

@@ -49,7 +49,7 @@ export function HeroOwnerIntro({ imageUrl, active, cycleKey }: HeroOwnerIntroPro
   return (
     <div
       key={`owner-cinematic-${cycleKey}`}
-      className="animate-owner-stage-6s relative w-full aspect-[1672/941] overflow-hidden bg-[#C76E81] pointer-events-none select-none shadow-[0_14px_38px_rgba(44,20,26,0.22)]"
+      className="animate-owner-stage-6s relative z-30 w-full aspect-[1672/941] overflow-hidden bg-transparent pointer-events-none select-none shadow-[0_14px_38px_rgba(44,20,26,0.22)]"
       aria-label="Founder and Owner Introduction"
     >
       {/* Original uploaded Owner Banner Photograph — exact aspect ratio, uncropped, enhanced clarity & grading */}

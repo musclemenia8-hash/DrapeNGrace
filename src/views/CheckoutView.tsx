@@ -41,6 +41,7 @@ export function CheckoutView() {
     userProfile,
     user,
     placeOrder,
+    submitOrderBackupEnquiry,
     navigate,
     notify,
   } = useStore();
@@ -57,9 +58,11 @@ export function CheckoutView() {
   const [copied, setCopied] = useState(false);
   const [handoff, setHandoff] = useState<{
     orderNumber: string;
+    orderDateTime: string;
     waHref: string;
     message: string;
     totalAmount: number;
+    savedToServer: boolean;
   } | null>(null);
 
   // Strictly isolate single-product Buy Now from unrelated cart items
@@ -80,6 +83,15 @@ export function CheckoutView() {
   const totalAmount = subtotal + deliveryCharge;
   const waConfiguredDigits = normalizeWhatsAppDigits(settings.whatsappNumber);
   const hasWhatsAppConfigured = waConfiguredDigits.length >= 10;
+  const mobileDigitsOnly = mobile.replace(/\D/g, '');
+  const isCheckoutFormReady =
+    customerName.trim().length >= 2 &&
+    mobileDigitsOnly.length >= 10 &&
+    mobileDigitsOnly.length <= 12 &&
+    addressLine.trim().length >= 5 &&
+    city.trim().length >= 2 &&
+    stateName.trim().length >= 2 &&
+    /^[0-9]{6}$/.test(pinCode.trim());
 
   const validate = (): boolean => {
     const next: FieldErrors = {};
@@ -119,11 +131,21 @@ export function CheckoutView() {
 
     setSubmitting(true);
     try {
-      const orderNumber = `DNG-${Date.now().toString().slice(-6)}`;
-      const orderId = `ord-${Date.now()}`;
+      const now = new Date();
+      const orderNumber = `DNG-${now.getTime().toString().slice(-6)}`;
+      const orderId = `ord-${now.getTime()}`;
+      const orderDateTime = now.toLocaleString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      });
 
       const message = buildWhatsAppOrderMessage({
         orderNumber,
+        orderDateTime,
         customerName,
         mobile,
         addressLine,
@@ -165,17 +187,35 @@ export function CheckoutView() {
       };
 
       // Keep cart/buy-now intact until user leaves so entered details are never lost if WhatsApp takes time
-      await placeOrder({
-        ...recordInput,
-        // Never wipe unrelated cart during single-product Buy Now; keep form state alive below
-        orderSource: 'buy_now',
-      });
+      let savedToServer = false;
+      try {
+        await placeOrder({
+          ...recordInput,
+          orderSource: 'buy_now',
+        });
+        if (user?.emailVerified) savedToServer = true;
+      } catch (err) {
+        console.warn('Firestore order save notice:', err);
+      }
+
+      // Guests persist a validated booking record to Admin Enquiries so seller receives every order
+      if (!savedToServer) {
+        savedToServer = await submitOrderBackupEnquiry({
+          orderNumber,
+          name: customerName.trim(),
+          phone: mobile.trim(),
+          email: userProfile?.email || user?.email || '',
+          message,
+        });
+      }
 
       setHandoff({
         orderNumber,
+        orderDateTime,
         waHref,
         message,
         totalAmount,
+        savedToServer,
       });
 
       // Open WhatsApp click-to-chat using a safe anchor navigation (works on Android, iPhone, Desktop & Web)
@@ -187,7 +227,7 @@ export function CheckoutView() {
       anchor.click();
       document.body.removeChild(anchor);
 
-      notify('WhatsApp order message ready. Please review and press Send in WhatsApp.', 'success');
+      notify('Order request prepared! Please review and press Send in WhatsApp.', 'success');
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Unable to prepare your WhatsApp order.', 'error');
     } finally {
@@ -262,10 +302,16 @@ export function CheckoutView() {
                   Step Pending · Send Message in WhatsApp
                 </p>
                 <h2 className="font-serif text-[26px] sm:text-[32px] font-bold text-[#1D0F0C] leading-snug">
-                  Order Draft #{handoff.orderNumber} Ready ({formatINR(handoff.totalAmount)})
+                  Order ID #{handoff.orderNumber} ({formatINR(handoff.totalAmount)})
                 </h2>
+                <p className="text-[13px] font-medium text-[#5F3A3A] mt-0.5 tabular-nums">
+                  {handoff.orderDateTime}
+                </p>
                 <p className="text-[14.5px] sm:text-[15.5px] text-[#2E1B16] mt-1 leading-relaxed">
-                  Your order is <strong>not confirmed or paid yet</strong>. Please press <strong>Send</strong> inside WhatsApp so our team can confirm availability and share prepaid payment instructions.
+                  {handoff.savedToServer
+                    ? 'Your order request has been saved for the seller, but it is '
+                    : 'Your order is '}
+                  <strong>not confirmed or paid yet</strong>. Please press <strong>Send</strong> inside WhatsApp so our team can confirm availability and share prepaid payment instructions.
                 </p>
               </div>
             </div>
@@ -595,12 +641,11 @@ export function CheckoutView() {
 
             <button
               type="submit"
-              disabled={submitting || !hasWhatsAppConfigured}
-              className="w-full min-h-[52px] px-5 rounded-full bg-[#1C6B3A] hover:bg-[#15542D] text-[#FFFFFF] text-[15.5px] font-bold tracking-[0.03em] inline-flex items-center justify-center gap-2.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_8px_20px_rgba(28,107,58,0.28)]"
+              disabled={!isCheckoutFormReady || submitting || !hasWhatsAppConfigured}
+              className="w-full min-h-[52px] px-5 rounded-full bg-[#C98E96] hover:bg-[#B87A83] active:scale-[0.985] text-white text-[15.5px] font-bold tracking-[0.06em] uppercase inline-flex items-center justify-center gap-2.5 transition-all cursor-pointer disabled:opacity-45 disabled:hover:bg-[#C98E96] disabled:active:scale-100 disabled:shadow-none disabled:cursor-not-allowed shadow-[0_8px_20px_rgba(184,122,131,0.34)]"
             >
-              <MessageCircle className="w-5 h-5 shrink-0" />
               <span>
-                {submitting ? 'Preparing Order Message...' : 'CONFIRM ORDER ON WHATSAPP'}
+                {submitting ? 'Submitting Order...' : 'ORDER NOW'}
               </span>
             </button>
 

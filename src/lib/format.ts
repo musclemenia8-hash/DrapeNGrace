@@ -30,12 +30,13 @@ export function buildWhatsAppLink(phoneInput: string, message: string): string {
 
 export interface WhatsAppOrderMessageInput {
   orderNumber?: string;
+  orderDateTime?: string;
   customerName: string;
   mobile: string;
   addressLine: string;
-  city: string;
-  state: string;
-  pinCode: string;
+  city?: string;
+  state?: string;
+  pinCode?: string;
   landmark?: string;
   items: CartItem[];
   subtotal: number;
@@ -48,17 +49,18 @@ export function buildWhatsAppOrderMessage(input: WhatsAppOrderMessageInput): str
     'Hello! I want to place an order.',
     '',
     'ORDER BOOKING DETAILS',
-    ...(input.orderNumber ? [`Order Reference: ${input.orderNumber}`] : []),
+    ...(input.orderNumber ? [`Order ID: ${input.orderNumber}`] : []),
+    ...(input.orderDateTime ? [`Order Date & Time: ${input.orderDateTime}`] : []),
     'Order Type: Prepaid',
     '',
     'CUSTOMER DETAILS',
     `Name: ${input.customerName.trim()}`,
-    `Mobile: ${input.mobile.trim()}`,
+    `Phone: ${input.mobile.trim()}`,
     `Address: ${input.addressLine.trim()}`,
-    `City: ${input.city.trim()}`,
-    `State: ${input.state.trim()}`,
-    `PIN Code: ${input.pinCode.trim()}`,
-    `Landmark: ${input.landmark?.trim() || 'Not provided'}`,
+    ...(input.city?.trim() ? [`City: ${input.city.trim()}`] : []),
+    ...(input.state?.trim() ? [`State: ${input.state.trim()}`] : []),
+    ...(input.pinCode?.trim() ? [`PIN Code: ${input.pinCode.trim()}`] : []),
+    ...(input.landmark?.trim() ? [`Landmark: ${input.landmark.trim()}`] : []),
     '',
     'PRODUCT DETAILS',
   ];

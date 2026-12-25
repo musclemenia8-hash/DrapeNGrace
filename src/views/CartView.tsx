@@ -141,9 +141,14 @@ export function CartView() {
                       </button>
                     </div>
 
-                    <p className="text-[17px] font-semibold text-[#49352F] tabular-nums">
-                      {formatINR(item.unitPrice * item.quantity)}
-                    </p>
+                    <div className="text-right tabular-nums">
+                      <p className="text-[17px] font-semibold text-[#49352F]">
+                        {formatINR(item.unitPrice * item.quantity)}
+                      </p>
+                      <p className="text-[12px] text-[#6B524A]">
+                        {formatINR(item.unitPrice)} each
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -199,9 +204,9 @@ export function CartView() {
             <button
               type="button"
               onClick={startCartCheckout}
-              className="w-full h-12 rounded-full bg-[#3B211B] text-[#FFF4EA] text-[15.5px] font-bold hover:bg-[#2A1612] transition-colors cursor-pointer"
+              className="w-full h-12 rounded-full bg-[#C98E96] hover:bg-[#B87A83] active:scale-[0.985] text-white text-[15px] font-bold tracking-[0.04em] uppercase transition-all cursor-pointer shadow-[0_8px_18px_rgba(184,122,131,0.3)]"
             >
-              Proceed to Checkout
+              BUY NOW / PROCEED TO ORDER
             </button>
 
             <p className="text-[13px] text-[#543C34] text-center leading-relaxed">

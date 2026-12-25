@@ -38,10 +38,12 @@ import {
   ADMIN_EMAIL,
   ALLOWED_PRODUCT_IDS,
   BRAND_LOGO_URL,
+  CONFIRMED_SUIT_DATA,
   INITIAL_MEDIA_LIBRARY,
   SEED_CATEGORIES,
   SEED_PRODUCTS,
   SEED_SETTINGS,
+  SUIT_PRICE_REVISION,
 } from '../data/seedCatalog';
 import { ALLOWED_SAREE_IDS, CONFIRMED_SAREE_PRICES, SAREE_PRICE_REVISION, SEED_SAREES } from '../data/sareeSeed';
 import {
@@ -114,6 +116,9 @@ interface StoreContextValue {
   cartSubtotal: number;
   checkoutMode: 'cart' | 'buy_now';
   buyNowItem: CartItem | null;
+  buyNowModalOpen: boolean;
+  openBuyNowModal: (product: Product, size: string, color?: string, qty?: number) => void;
+  closeBuyNowModal: () => void;
   startBuyNow: (product: Product, size: string, color?: string, qty?: number) => void;
   updateBuyNowQty: (qty: number) => void;
   startCartCheckout: () => void;
@@ -127,6 +132,13 @@ interface StoreContextValue {
 
   // Mutations (Customer & Admin)
   placeOrder: (order: Omit<OrderRecord, 'createdAt' | 'userId'>) => Promise<OrderRecord>;
+  submitOrderBackupEnquiry: (input: {
+    orderNumber: string;
+    name: string;
+    phone: string;
+    email?: string;
+    message: string;
+  }) => Promise<boolean>;
   requestOrderReturn: (orderId: string, reason: string) => Promise<void>;
   submitReview: (input: { productId: string; rating: number; comment: string; customerName: string }) => Promise<void>;
   submitEnquiry: (input: { name: string; phone: string; email: string; subject: string; message: string }) => Promise<void>;
@@ -216,6 +228,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
   const [checkoutMode, setCheckoutMode] = useState<'cart' | 'buy_now'>('cart');
   const [buyNowItem, setBuyNowItem] = useState<CartItem | null>(null);
+  const [buyNowModalOpen, setBuyNowModalOpen] = useState(false);
   const [wishlistIds, setWishlistIds] = useState<string[]>(() =>
     readLocalJson<string[]>(WISHLIST_STORAGE_KEY, []).filter((id) => isKnownCatalogId(id))
   );
@@ -319,6 +332,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           const firestoreAllowed = prodSnap.docs
             .map((d) => {
               const p = d.data() as Product;
+              // Hydrate confirmed suit prices & sizes (DG-SUIT-001..019); never touch DG-SUIT-020
+              if (p.id !== 'dg-suit-020' && p.sku !== 'DG-SUIT-020') {
+                const suitData = CONFIRMED_SUIT_DATA[p.sku];
+                if (suitData && p.priceRevision !== SUIT_PRICE_REVISION) {
+                  return {
+                    ...p,
+                    sellingPrice: suitData.price,
+                    sizes: [suitData.size],
+                    pricePending: false,
+                    sizePending: false,
+                    isDemoPrice: false,
+                    available: true,
+                    stock: p.stock && p.stock > 0 ? p.stock : 5,
+                    priceRevision: SUIT_PRICE_REVISION,
+                  };
+                }
+              }
               const seedSaree = seedSareeById.get(p.id);
               if (seedSaree && p.priceRevision !== SAREE_PRICE_REVISION) {
                 const confirmedPrice = CONFIRMED_SAREE_PRICES[seedSaree.sku];
@@ -420,14 +450,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             rawSlides.length === 3 &&
             rawSlides.every((s) => Boolean(s.videoUrl) && !containsLegacyVideo(s.videoUrl));
           const sourceSlides = hasAllNewSlides ? rawSlides : SEED_SETTINGS.heroSlides;
-          const mergedSlides = sourceSlides.slice(0, 3).map((s, idx) => ({
-            ...s,
-            order: idx + 1,
-            posterUrl:
-              !s.posterUrl || isRemovedBaselineImage(s.posterUrl)
-                ? SEED_SETTINGS.heroSlides[idx]?.posterUrl || SEED_PRODUCTS[0].primaryImage
-                : s.posterUrl,
-          }));
+          const mergedSlides = sourceSlides.slice(0, 3).map((s, idx) => {
+            const isOldFirstHero =
+              idx === 0 &&
+              Boolean(s.videoUrl) &&
+              s.videoUrl.includes('/assets/opt/video/hero-v2-1.mp4') &&
+              !s.videoUrl.includes('trimmed');
+            return {
+              ...s,
+              order: idx + 1,
+              videoUrl: isOldFirstHero ? '/assets/opt/video/hero-v2-1-trimmed.mp4' : s.videoUrl,
+              durationSec: isOldFirstHero ? 9 : s.durationSec,
+              posterUrl:
+                !s.posterUrl || isRemovedBaselineImage(s.posterUrl)
+                  ? SEED_SETTINGS.heroSlides[idx]?.posterUrl || SEED_PRODUCTS[0].primaryImage
+                  : s.posterUrl,
+            };
+          });
           const rawPromo = rawSettings.promoBanner || SEED_SETTINGS.promoBanner;
           const mergedPromo = isRemovedBaselineImage(rawPromo.imageUrl)
             ? { ...rawPromo, imageUrl: SEED_SETTINGS.promoBanner.imageUrl }
@@ -620,7 +659,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [notify]
   );
 
-  const startBuyNow = useCallback(
+  const openBuyNowModal = useCallback(
     (product: Product, size: string, color?: string, qty = 1) => {
       if (product.pricePending || product.sellingPrice <= 0 || product.sizePending || product.sizes.length === 0) {
         notify('Price and size details are still pending for this product.', 'info');
@@ -639,9 +678,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         quantity: Math.max(1, Math.min(20, qty)),
       });
       setCheckoutMode('buy_now');
-      navigate('checkout');
+      setBuyNowModalOpen(true);
     },
-    [notify, navigate]
+    [notify]
+  );
+
+  const closeBuyNowModal = useCallback(() => {
+    setBuyNowModalOpen(false);
+  }, []);
+
+  const startBuyNow = useCallback(
+    (product: Product, size: string, color?: string, qty = 1) => {
+      openBuyNowModal(product, size, color, qty);
+    },
+    [openBuyNowModal]
   );
 
   const updateBuyNowQty = useCallback((qty: number) => {
@@ -782,6 +832,38 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
     },
     [user, notify]
+  );
+
+  // Persistent seller backup for guest orders (firestore.rules allows validated creates into /enquiries, admin-only reads)
+  const submitOrderBackupEnquiry = useCallback(
+    async (input: {
+      orderNumber: string;
+      name: string;
+      phone: string;
+      email?: string;
+      message: string;
+    }): Promise<boolean> => {
+      const id = `ord-enq-${Date.now()}`;
+      const record: CustomerEnquiry = {
+        id,
+        name: input.name.trim().slice(0, 120),
+        phone: input.phone.trim().slice(0, 24),
+        email: (input.email || '').trim().slice(0, 140),
+        subject: `Order Request ${input.orderNumber}`.slice(0, 160),
+        message: input.message.trim().slice(0, 2000),
+        status: 'new',
+        createdAt: new Date().toISOString(),
+      };
+      try {
+        await setDoc(doc(db, 'enquiries', id), record);
+        setEnquiries((prev) => [record, ...prev]);
+        return true;
+      } catch (err) {
+        console.warn('Could not save order enquiry to Firestore:', err);
+        return false;
+      }
+    },
+    []
   );
 
   // Enquiries
@@ -1205,6 +1287,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     cartSubtotal,
     checkoutMode,
     buyNowItem,
+    buyNowModalOpen,
+    openBuyNowModal,
+    closeBuyNowModal,
     startBuyNow,
     updateBuyNowQty,
     startCartCheckout,
@@ -1216,6 +1301,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     toggleWishlist,
     isWishlisted,
     placeOrder,
+    submitOrderBackupEnquiry,
     requestOrderReturn,
     submitReview,
     submitEnquiry,

@@ -55,7 +55,7 @@ export function ProductDetailView() {
   const [selectedColor, setSelectedColor] = useState('');
   const [zoomed, setZoomed] = useState(false);
   const [lightboxZoomed, setLightboxZoomed] = useState(false);
-  const [fitMode, setFitMode] = useState<'contain' | 'cover'>('contain');
+  const [fitMode, setFitMode] = useState<'contain' | 'cover'>('cover');
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const touchStartX = useRef<number | null>(null);
 
@@ -484,6 +484,11 @@ export function ProductDetailView() {
                       <span className="text-[32px] font-bold text-[#2A1813] leading-none">
                         {formatINR(activeProduct.sellingPrice)}
                       </span>
+                      {!isSizePending && (selectedSize || activeProduct.sizes[0]) && (
+                        <span className="text-[16px] font-bold text-[#5F3A3A]">
+                          · {(selectedSize || activeProduct.sizes[0]) === 'Free Size' ? 'Free Size' : `Size ${selectedSize || activeProduct.sizes[0]}`}
+                        </span>
+                      )}
                       {activeProduct.originalPrice && activeProduct.originalPrice > activeProduct.sellingPrice && (
                         <>
                           <span className="text-[17px] text-[#6E474B] line-through">
@@ -622,9 +627,9 @@ export function ProductDetailView() {
                   type="button"
                   disabled={!canPurchase}
                   onClick={handleBuyNow}
-                  className="w-full min-h-[48px] rounded-full bg-gradient-to-r from-[#F4DFE1] to-[#E8C5C9] hover:from-[#FBECEF] hover:to-[#DFB7BD] text-[#2A1813] border border-[#D7AEB5] text-[15px] font-bold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full min-h-[50px] rounded-full bg-[#C98E96] hover:bg-[#B87A83] active:scale-[0.985] text-white text-[15.5px] font-bold tracking-[0.06em] uppercase transition-all cursor-pointer disabled:opacity-45 disabled:hover:bg-[#C98E96] disabled:cursor-not-allowed shadow-[0_8px_20px_rgba(184,122,131,0.32)]"
                 >
-                  {canPurchase ? 'Buy Now' : 'Purchasing Unavailable Until Priced'}
+                  {canPurchase ? 'BUY NOW' : 'Purchasing Unavailable Until Priced'}
                 </button>
 
                 <a

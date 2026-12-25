@@ -81,12 +81,17 @@ export function WishlistView() {
                   </h2>
                   <div className="relative z-10 flex flex-wrap items-baseline gap-2 mt-2.5 tabular-nums">
                     {isPricePending ? (
-                      <span className="text-[15px] font-bold text-[#5F3A3A]">Price Pending</span>
+                      <span className="text-[15px] font-bold text-[#5F3A3A]">Price Pending · Size Pending</span>
                     ) : (
                       <>
                         <span className="text-[18px] sm:text-[20.5px] font-bold text-[#241410]">
                           {formatINR(product.sellingPrice)}
                         </span>
+                        {!isSizePending && product.sizes[0] && (
+                          <span className="text-[12.5px] font-bold text-[#452425]">
+                            · {product.sizes[0] === 'Free Size' ? 'Free Size' : `Size ${product.sizes.join(', ')}`}
+                          </span>
+                        )}
                         {product.originalPrice && product.originalPrice > product.sellingPrice && (
                           <>
                             <span className="text-[13px] text-[#6E474B] line-through">

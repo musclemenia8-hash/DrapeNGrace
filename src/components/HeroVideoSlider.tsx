@@ -6,7 +6,7 @@ import { OptimizedImage } from './OptimizedImage';
 import { HeroOwnerIntro } from './HeroOwnerIntro';
 import type { HeroSlide } from '../types/store';
 
-const OWNER_INTRO_DURATION_MS = 6000;
+const OWNER_INTRO_DURATION_MS = 5200;
 const CROSSFADE_DURATION_MS = 1050;
 const PRELOAD_NEXT_DELAY_MS = 2200;
 
@@ -133,7 +133,7 @@ export function HeroVideoSlider() {
 
     const timer = window.setTimeout(() => {
       setIntroActive(false);
-    }, prefersReduced ? 3200 : OWNER_INTRO_DURATION_MS);
+    }, prefersReduced ? 3000 : OWNER_INTRO_DURATION_MS);
 
     return () => window.clearTimeout(timer);
   }, [hasOwnerIntro, safeIndex, cycleKey, isPageVisible, introActive]);
@@ -248,7 +248,7 @@ export function HeroVideoSlider() {
       aria-label="Featured campaign showcase"
       className={
         showingOwnerIntro
-          ? 'relative w-full max-w-[960px] mx-auto aspect-[1672/941] bg-[#C76E81] overflow-hidden'
+          ? 'relative w-full max-w-[960px] mx-auto aspect-[1672/941] bg-[#2F221D] overflow-hidden'
           : 'relative w-full h-[64vh] min-h-[380px] sm:h-[68vh] sm:min-h-[440px] max-h-[760px] bg-[#2F221D] overflow-hidden'
       }
     >
@@ -263,9 +263,11 @@ export function HeroVideoSlider() {
         const videoReady = Boolean(readyVideos[slide.id]);
         const videoVisible = shouldMountVideo && !introActive && videoReady;
 
-        // Z-index choreography: incoming fades smoothly over outgoing (zero black screen flash)
-        const layerClasses = isActive && !showingOwnerIntro
-          ? 'opacity-100 z-20'
+        // Z-index choreography: keep first slide poster visible behind owner intro fade-out (zero blank peach frame)
+        const layerClasses = isActive
+          ? showingOwnerIntro
+            ? 'opacity-100 z-10 pointer-events-none'
+            : 'opacity-100 z-20'
           : isOutgoing && !showingOwnerIntro
             ? 'opacity-100 z-10 pointer-events-none'
             : 'opacity-0 z-0 pointer-events-none';
