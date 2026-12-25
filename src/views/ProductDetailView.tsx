@@ -651,7 +651,7 @@ export function ProductDetailView() {
                 </div>
                 <div className="flex items-center gap-2">
                   <RotateCcw className="w-4 h-4 text-[#5F3A3A] shrink-0" />
-                  <span>14 Days Return</span>
+                  <span>5 Days Return</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-4 h-4 text-[#5F3A3A] shrink-0" />

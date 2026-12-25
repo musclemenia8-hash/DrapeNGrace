@@ -52,7 +52,7 @@ export function Footer() {
               Timeless Indian ethnic fashion crafted for elegance, poise, and everyday grace.
             </p>
             <p className="text-[14.5px] font-semibold text-[#4B2627]">
-              Pan India Delivery (₹100 Flat) · 14 Days Return &amp; Exchange · Prepaid via WhatsApp
+              Pan India Delivery (₹100 Flat) · 5 Days Return &amp; Exchange · Prepaid via WhatsApp
             </p>
           </div>
 
@@ -119,7 +119,7 @@ export function Footer() {
               </li>
               <li>
                 <button type="button" onClick={() => navigate('returns')} className="hover:text-[#6E3B2B] hover:underline cursor-pointer">
-                  14 Days Return &amp; Exchange
+                  5 Days Return &amp; Exchange
                 </button>
               </li>
               <li>

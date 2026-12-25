@@ -210,7 +210,7 @@ export function CartView() {
             </button>
 
             <p className="text-[13px] text-[#543C34] text-center leading-relaxed">
-              Prepaid orders via WhatsApp · Flat ₹100 delivery per order · 14 days return &amp; exchange policy.
+              Prepaid orders via WhatsApp · Flat ₹100 delivery per order · 5 days return &amp; exchange policy.
             </p>
           </aside>
         </div>

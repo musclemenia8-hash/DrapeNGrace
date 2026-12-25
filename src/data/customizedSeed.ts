@@ -2,7 +2,7 @@ import type { Product } from '../types/store';
 
 export const CUSTOMIZED_CATEGORY_NAME = 'CUSTOMIZED PRODUCTS';
 export const CUSTOMIZED_DEFAULT_PRICE = 2100;
-export const CUSTOMIZED_PRICE_REVISION = '2026-12-24-custom-v2';
+export const CUSTOMIZED_PRICE_REVISION = '2026-12-24-custom-v3';
 
 interface CustomizedSeedGroup {
   id: string;
@@ -14,13 +14,15 @@ interface CustomizedSeedGroup {
 }
 
 /**
- * Dedicated CUSTOMIZED PRODUCTS catalog — strictly FOUR unique physical products.
- * Each product groups all uploaded photographs belonging to that exact garment:
+ * Dedicated CUSTOMIZED PRODUCTS catalog — strictly SIX unique physical products.
+ * Products 1, 2, and 3 are preserved untouched. Duplicate older custom-04 (2 photos)
+ * was replaced with the newly uploaded 3-photo set, followed by new products 5 and 6:
  * - CUST-001 (2 photos): Crimson embroidered blouse with ivory floral skirt & dupatta
  * - CUST-002 (3 photos): White multicolour floral blouse with sheer red floral saree
  * - CUST-003 (3 photos): Teal multicolour patchwork blouse with soft pink saree & gold tassels
- * - CUST-004 (2 photos): Red multicolour Kalamkari/patchwork blouse with lime green saree
- * Total: 10 original uploaded photographs preserved with zero deletions and zero mixing.
+ * - CUST-004 (3 photos): Lime green saree with red multicolour patchwork V-neck blouse
+ * - CUST-005 (3 photos): Lavender/lilac sheer saree with purple multicolour patchwork square-neck blouse
+ * - CUST-006 (3 photos): Bright yellow tiered/ruffled saree with magenta butterfly appliqués & magenta/blue floral blouse
  */
 const CUSTOMIZED_PRODUCT_GROUPS: CustomizedSeedGroup[] = [
   {
@@ -63,11 +65,36 @@ const CUSTOMIZED_PRODUCT_GROUPS: CustomizedSeedGroup[] = [
     sku: 'CUST-004',
     name: 'Customized Product 04',
     images: [
-      '/assets/aistudio/1798120808428_671de24b.png',
-      '/assets/aistudio/1798120808391_07a3030b.png',
+      '/assets/aistudio/1798176058059_c8f24973.png',
+      '/assets/aistudio/1798176058041_ed0e94f6.png',
+      '/assets/aistudio/1798176058023_531955a9.png',
     ],
     sortOrder: 204,
     popularityScore: 87,
+  },
+  {
+    id: 'custom-05',
+    sku: 'CUST-005',
+    name: 'Customized Product 05',
+    images: [
+      '/assets/aistudio/1798176058003_f2538663.png',
+      '/assets/aistudio/1798176057982_7b95580d.png',
+      '/assets/aistudio/1798176057957_598cf083.png',
+    ],
+    sortOrder: 205,
+    popularityScore: 86,
+  },
+  {
+    id: 'custom-06',
+    sku: 'CUST-006',
+    name: 'Customized Product 06',
+    images: [
+      '/assets/aistudio/1798176058169_4f4e2e09.png',
+      '/assets/aistudio/1798176058131_91a60c37.png',
+      '/assets/aistudio/1798176058093_01dfedfd.png',
+    ],
+    sortOrder: 206,
+    popularityScore: 85,
   },
 ];
 
@@ -122,8 +149,6 @@ export const ALLOWED_CUSTOMIZED_IDS = new Set<string>(SEED_CUSTOMIZED_PRODUCTS.m
  * Original image files on disk are NEVER deleted.
  */
 export const LEGACY_SPLIT_CUSTOMIZED_IDS = new Set<string>([
-  'custom-05',
-  'custom-06',
   'custom-07',
   'custom-08',
   'custom-09',

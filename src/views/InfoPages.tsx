@@ -33,7 +33,7 @@ export function AboutView() {
           </div>
           <div className="rounded-2xl bg-[#FAF4EA] border border-[#D8C5A7] p-6 space-y-2">
             <RefreshCw className="w-6 h-6 text-[#967268]" />
-            <h2 className="font-serif text-2xl font-semibold">14 Days Return &amp; Exchange</h2>
+            <h2 className="font-serif text-2xl font-semibold">5 Days Return &amp; Exchange</h2>
             <p className="text-[14px] text-[#5C453D] leading-relaxed">
               Straightforward return and exchange support in line with our published policy.
             </p>

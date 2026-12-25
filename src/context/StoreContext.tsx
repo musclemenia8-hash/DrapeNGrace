@@ -187,6 +187,15 @@ function isRemovedBaselineImage(url?: string): boolean {
   return url.includes('/assets/aistudio/17977623');
 }
 
+function normalizeReturnPeriodText(text: string): string {
+  return text
+    .replace(/\b14 Days\b/g, '5 Days')
+    .replace(/\b14 days\b/g, '5 days')
+    .replace(/\b14 DAYS\b/g, '5 DAYS')
+    .replace(/\b14-Day\b/g, '5-Day')
+    .replace(/\b14-day\b/g, '5-day');
+}
+
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [view, setView] = useState<AppView>('home');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
@@ -332,22 +341,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           const firestoreAllowed = prodSnap.docs
             .map((d) => {
               const p = d.data() as Product;
-              // Hydrate confirmed suit prices & sizes (DG-SUIT-001..019); never touch DG-SUIT-020
-              if (p.id !== 'dg-suit-020' && p.sku !== 'DG-SUIT-020') {
-                const suitData = CONFIRMED_SUIT_DATA[p.sku];
-                if (suitData && p.priceRevision !== SUIT_PRICE_REVISION) {
-                  return {
-                    ...p,
-                    sellingPrice: suitData.price,
-                    sizes: [suitData.size],
-                    pricePending: false,
-                    sizePending: false,
-                    isDemoPrice: false,
-                    available: true,
-                    stock: p.stock && p.stock > 0 ? p.stock : 5,
-                    priceRevision: SUIT_PRICE_REVISION,
-                  };
-                }
+              // Hydrate confirmed suit prices & sizes (DG-SUIT-001..020)
+              const suitData = CONFIRMED_SUIT_DATA[p.sku];
+              const isSuit020Pending =
+                (p.id === 'dg-suit-020' || p.sku === 'DG-SUIT-020') &&
+                (p.pricePending || p.sellingPrice <= 0 || p.sizePending || p.sizes.length === 0);
+              if (suitData && (p.priceRevision !== SUIT_PRICE_REVISION || isSuit020Pending)) {
+                return {
+                  ...p,
+                  sellingPrice: suitData.price,
+                  sizes: [suitData.size],
+                  pricePending: false,
+                  sizePending: false,
+                  isDemoPrice: false,
+                  available: true,
+                  stock: p.stock && p.stock > 0 ? p.stock : 5,
+                  priceRevision: SUIT_PRICE_REVISION,
+                };
               }
               const seedSaree = seedSareeById.get(p.id);
               if (seedSaree && p.priceRevision !== SAREE_PRICE_REVISION) {
@@ -375,8 +385,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
                   sku: seedCustom.sku,
                   name: seedCustom.name,
                   category: seedCustom.category,
+                  description: seedCustom.description,
                   images: seedCustom.images,
                   primaryImage: seedCustom.primaryImage,
+                  seoTitle: seedCustom.seoTitle,
+                  seoDescription: seedCustom.seoDescription,
                   sellingPrice: CUSTOMIZED_DEFAULT_PRICE,
                   pricePending: false,
                   isDemoPrice: false,
@@ -468,14 +481,30 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             };
           });
           const rawPromo = rawSettings.promoBanner || SEED_SETTINGS.promoBanner;
-          const mergedPromo = isRemovedBaselineImage(rawPromo.imageUrl)
-            ? { ...rawPromo, imageUrl: SEED_SETTINGS.promoBanner.imageUrl }
-            : rawPromo;
+          const mergedPromo = {
+            ...rawPromo,
+            imageUrl: isRemovedBaselineImage(rawPromo.imageUrl)
+              ? SEED_SETTINGS.promoBanner.imageUrl
+              : rawPromo.imageUrl,
+            subtitle: normalizeReturnPeriodText(rawPromo.subtitle || SEED_SETTINGS.promoBanner.subtitle),
+          };
+          const rawReturn = rawSettings.returnPolicy || SEED_SETTINGS.returnPolicy;
+          const mergedReturnPolicy = {
+            ...rawReturn,
+            headline: normalizeReturnPeriodText(rawReturn.headline || SEED_SETTINGS.returnPolicy.headline),
+            windowDays: rawReturn.windowDays === 14 ? 5 : rawReturn.windowDays,
+            eligibility: normalizeReturnPeriodText(rawReturn.eligibility || SEED_SETTINGS.returnPolicy.eligibility),
+          };
+          const mergedAnnouncements = (rawSettings.announcements || SEED_SETTINGS.announcements).map((a) =>
+            normalizeReturnPeriodText(a)
+          );
           setSettings({
             ...SEED_SETTINGS,
             ...rawSettings,
+            announcements: mergedAnnouncements,
             heroSlides: mergedSlides,
             promoBanner: mergedPromo,
+            returnPolicy: mergedReturnPolicy,
             ownerIntroImageUrl: rawSettings.ownerIntroImageUrl || SEED_SETTINGS.ownerIntroImageUrl,
           });
         }

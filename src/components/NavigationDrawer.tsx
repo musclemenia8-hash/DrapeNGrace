@@ -27,7 +27,7 @@ export function NavigationDrawer() {
     { label: 'About Us', active: view === 'about', action: () => navigate('about') },
     { label: 'Contact Us', active: view === 'contact', action: () => navigate('contact') },
     { label: 'Shipping Policy', active: view === 'shipping', action: () => navigate('shipping') },
-    { label: '14 Days Return & Exchange', active: view === 'returns', action: () => navigate('returns') },
+    { label: '5 Days Return & Exchange', active: view === 'returns', action: () => navigate('returns') },
     { label: 'Privacy Policy', active: view === 'privacy', action: () => navigate('privacy') },
   ];
 

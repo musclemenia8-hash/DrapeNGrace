@@ -260,10 +260,10 @@ export function AccountView() {
                   {ord.orderStatus === 'delivered' && (
                     <button
                       type="button"
-                      onClick={() => requestOrderReturn(ord.id, 'Customer requested 14-day return/exchange')}
+                      onClick={() => requestOrderReturn(ord.id, 'Customer requested 5-day return/exchange')}
                       className="text-[13px] font-medium underline text-[#49352F] cursor-pointer"
                     >
-                      Request 14-Day Return / Exchange
+                      Request 5-Day Return / Exchange
                     </button>
                   )}
                 </div>
