@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   getFullJpgUrl,
   getFullUrl,
@@ -10,6 +10,9 @@ import {
   getXsUrl,
   handleImageFallback,
 } from '../lib/imageUrl';
+
+// Tracks image URLs already loaded in this session so revisits & gallery switches render immediately
+const loadedImageCache = new Set<string>();
 
 interface OptimizedImageProps {
   src: string;
@@ -24,7 +27,7 @@ interface OptimizedImageProps {
 
 /**
  * Progressive <picture> renderer serving multi-resolution WebP with JPEG fallback,
- * explicit priority hints, subtle blush placeholder fade-in, and zero broken-image icons.
+ * explicit priority hints, cached-revisit instant display, and zero broken-image icons.
  */
 export function OptimizedImage({
   src,
@@ -36,11 +39,23 @@ export function OptimizedImage({
   className = '',
   onClick,
 }: OptimizedImageProps) {
-  const [loaded, setLoaded] = useState(false);
+  const cacheKey = `${variant}:${src}`;
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const [loaded, setLoaded] = useState<boolean>(() => priority || loadedImageCache.has(cacheKey));
 
   useEffect(() => {
+    if (priority || loadedImageCache.has(cacheKey)) {
+      setLoaded(true);
+      return;
+    }
+    const el = imgRef.current;
+    if (el && el.complete && el.naturalWidth > 0) {
+      loadedImageCache.add(cacheKey);
+      setLoaded(true);
+      return;
+    }
     setLoaded(false);
-  }, [src]);
+  }, [cacheKey, priority]);
 
   const webpSrcSet =
     variant === 'full' ? getResponsiveWebpSrcSet(src, false) : getResponsiveWebpSrcSet(src, compactOnly);
@@ -67,12 +82,16 @@ export function OptimizedImage({
       {!webpSrcSet && webpSrc !== fallbackSrc && <source type="image/webp" srcSet={webpSrc} />}
       {jpgSrcSet && <source type="image/jpeg" srcSet={jpgSrcSet} sizes={sizes} />}
       <img
+        ref={imgRef}
         src={fallbackSrc || src}
         alt={alt}
         loading={priority ? 'eager' : 'lazy'}
         fetchPriority={priority ? 'high' : 'auto'}
         decoding="async"
-        onLoad={() => setLoaded(true)}
+        onLoad={() => {
+          loadedImageCache.add(cacheKey);
+          setLoaded(true);
+        }}
         onError={(e) => {
           setLoaded(true);
           handleImageFallback(src, variant)(e);

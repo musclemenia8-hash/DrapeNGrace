@@ -8,7 +8,7 @@ export const WHATSAPP_DIGITS = '918368928480';
 export const SUIT_PRICE_REVISION = '2026-12-24-suit-v1';
 
 /**
- * Confirmed Suit Collection pricing & sizes (DG-SUIT-001 through DG-SUIT-020).
+ * Confirmed Suit Collection pricing & sizes (DG-SUIT-001 through DG-SUIT-022).
  */
 export const CONFIRMED_SUIT_DATA: Record<string, { size: string; price: number }> = {
   'DG-SUIT-001': { size: 'XL', price: 2000 },
@@ -31,11 +31,13 @@ export const CONFIRMED_SUIT_DATA: Record<string, { size: string; price: number }
   'DG-SUIT-018': { size: 'XL', price: 2400 },
   'DG-SUIT-019': { size: 'XL', price: 1400 },
   'DG-SUIT-020': { size: 'L', price: 2300 },
+  'DG-SUIT-021': { size: 'L', price: 2300 },
+  'DG-SUIT-022': { size: 'XL', price: 1500 },
 };
 
 /**
- * Active store catalogue containing ONLY the 20 approved DG SUIT products
- * (DG-SUIT-001 through DG-SUIT-020). All prior baseline DNG-* products removed.
+ * Active store catalogue containing ONLY the 22 approved DG SUIT products
+ * (DG-SUIT-001 through DG-SUIT-022). All prior baseline DNG-* products removed.
  */
 export const SEED_PRODUCTS: Product[] = [
   {
@@ -1095,6 +1097,111 @@ export const SEED_PRODUCTS: Product[] = [
     popularityScore: 96,
     sortOrder: 28,
   },
+  {
+    id: 'dg-suit-021',
+    sku: 'DG-SUIT-021',
+    name: 'Royal Blue Embroidered Suit',
+    category: 'Ethnic Wear',
+    tags: ['suit set', 'straight suit', 'blue', 'royal blue', 'scalloped hem', 'embroidered', 'pearl work', 'festive', 'dupatta', 'three piece'],
+    description:
+      'Elegant deep blue three-piece straight suit set crafted with intricate antique-gold, silver, and pearl embroidery framing the notched keyhole V-neckline, scalloped three-quarter sleeve cuffs, and deep arched scalloped hemline border, accented with tiny scattered front butis. Paired with coordinated solid blue straight ankle pants and a sheer matching blue dupatta bordered with delicate embroidery and woven oval floral medallions.',
+    sellingPrice: 2300,
+    originalPrice: null,
+    images: [
+      '/assets/aistudio/file_00000000e0d09208a8129624ac34eb69_6f996a76.png',
+      '/assets/aistudio/file_00000000ac54924388f61e724d138a32_6e82c7d4.png',
+      '/assets/aistudio/file_00000000d3209211b8a9e9dfffc966c9_7b4ce841.png',
+      '/assets/aistudio/IMG-20261220-WA0004_d4223bac.jpg',
+    ],
+    primaryImage: '/assets/aistudio/file_00000000e0d09208a8129624ac34eb69_6f996a76.png',
+    videos: [],
+    sizes: ['L'],
+    colors: ['Blue'],
+    fabric: 'Not specified (awaiting verification)',
+    occasion: 'Festive Celebrations, Family Gatherings, Evening Occasions',
+    pattern: 'Gold, silver & pearl embroidered keyhole V-neck, scalloped cuffs & arched hem border',
+    stock: 5,
+    available: true,
+    status: 'active',
+    isFeatured: false,
+    isNewArrival: true,
+    isBestSeller: false,
+    isTrending: false,
+    isDemoPrice: false,
+    pricePending: false,
+    sizePending: false,
+    sizeStock: {},
+    priceRevision: SUIT_PRICE_REVISION,
+    batchNumber: 'Batch 06',
+    productType: 'Suit Set',
+    shortDescription: 'Deep blue three-piece straight suit featuring pearl, silver & gold embroidery along the keyhole neckline, cuffs, and scalloped hem.',
+    subcategories: ['Straight Suits', 'Embroidered Suits', 'Festive Suits'],
+    workDetails: 'Intricate pearl, silver & antique-gold embroidery on V-neck, cuffs, arched scalloped hem & oval-motif dupatta',
+    style: 'Three-Piece Festive Embroidered Straight Suit Set',
+    neckline: 'Notched keyhole V-neckline with pearl-and-zari embroidery',
+    sleeves: 'Three-quarter sleeves with scalloped embroidered cuffs',
+    bottomDetail: 'Coordinated solid blue straight ankle pants',
+    dupattaDetail: 'Sheer matching blue dupatta with embroidered borders and woven oval floral medallions',
+    careInstructions: 'Dry clean recommended for embroidered, zari-work, or lace-trimmed suit sets. Confirm exact wash instructions after fabric verification. Store in a cool, dry muslin cover.',
+    packageContents: 'Three-piece suit set as photographed (Kurta, Bottom, and Dupatta; confirm exact piece measurements after admin verification).',
+    seoTitle: 'Royal Blue Embroidered Suit (DG-SUIT-021) | DRAPE N GRACE',
+    seoDescription: 'Deep blue three-piece straight suit featuring pearl, silver & gold embroidery, Size L, ₹2,300. Shop at DRAPE N GRACE with Pan India delivery and 5-day return & exchange.',
+    imageAlt: 'Royal Blue Embroidered Suit — Three-Piece Festive Embroidered Straight Suit Set by DRAPE N GRACE',
+    popularityScore: 91,
+    sortOrder: 29,
+  },
+  {
+    id: 'dg-suit-022',
+    sku: 'DG-SUIT-022',
+    name: 'White Floral Embroidered Suit',
+    category: 'Kurtis',
+    tags: ['suit set', 'straight suit', 'white', 'floral', 'embroidered', 'silver embroidery', 'daytime wear', 'dupatta', 'three piece'],
+    description:
+      'Graceful crisp white three-piece straight suit set highlighted with delicate charcoal-silver embroidered floral motifs scattered across the front panels and trousers, framed by a fine beaded silver embroidered V-neckline and dainty micro-dot accents. Paired with solid white straight ankle pants and a lightweight sheer white dupatta dusted with subtle metallic accents and finished with a delicate gold-ivory lace border.',
+    sellingPrice: 1500,
+    originalPrice: null,
+    images: [
+      '/assets/aistudio/file_0000000044a89208b8529fb227808915_6a2b1334.png',
+      '/assets/aistudio/file_00000000895892089037831ddc77239a_f34a1b6d.png',
+      '/assets/aistudio/file_00000000b2c89208a53207af3d381f2f_2371fee8.png',
+    ],
+    primaryImage: '/assets/aistudio/file_0000000044a89208b8529fb227808915_6a2b1334.png',
+    videos: [],
+    sizes: ['XL'],
+    colors: ['White'],
+    fabric: 'Not specified (awaiting verification)',
+    occasion: 'Daytime Gatherings, Summer Ethnic Wear, Festive Brunches',
+    pattern: 'Silver-charcoal embroidered floral motifs with beaded V-neck & gold-lace sheer dupatta',
+    stock: 5,
+    available: true,
+    status: 'active',
+    isFeatured: false,
+    isNewArrival: true,
+    isBestSeller: false,
+    isTrending: false,
+    isDemoPrice: false,
+    pricePending: false,
+    sizePending: false,
+    sizeStock: {},
+    priceRevision: SUIT_PRICE_REVISION,
+    batchNumber: 'Batch 06',
+    productType: 'Suit Set',
+    shortDescription: 'Crisp white three-piece straight suit adorned with delicate silver-charcoal floral motifs and a fine gold-lace sheer dupatta.',
+    subcategories: ['Straight Suits', 'Embroidered Suits', 'Daytime Ethnic Wear'],
+    workDetails: 'Fine silver-charcoal embroidered floral motifs with beaded V-neckline embroidery and subtle scattered accents',
+    style: 'Three-Piece Daytime Floral Straight Suit Set',
+    neckline: 'Beaded silver-embroidered V-neckline',
+    sleeves: 'Half-to-three-quarter sleeves',
+    bottomDetail: 'Coordinated crisp white straight ankle pants',
+    dupattaDetail: 'Lightweight sheer white dupatta with subtle metallic accents and delicate gold-ivory lace edging',
+    careInstructions: 'Dry clean recommended for embroidered, zari-work, or lace-trimmed suit sets. Confirm exact wash instructions after fabric verification. Store in a cool, dry muslin cover.',
+    packageContents: 'Three-piece suit set as photographed (Kurta, Bottom, and Dupatta; confirm exact piece measurements after admin verification).',
+    seoTitle: 'White Floral Embroidered Suit (DG-SUIT-022) | DRAPE N GRACE',
+    seoDescription: 'Crisp white three-piece straight suit adorned with delicate silver-charcoal floral motifs, Size XL, ₹1,500. Shop at DRAPE N GRACE with Pan India delivery and 5-day return & exchange.',
+    imageAlt: 'White Floral Embroidered Suit — Three-Piece Daytime Floral Straight Suit Set by DRAPE N GRACE',
+    popularityScore: 89,
+    sortOrder: 30,
+  },
 ];
 
 export const ALLOWED_PRODUCT_IDS = new Set<string>(SEED_PRODUCTS.map((p) => p.id));
@@ -1267,7 +1374,7 @@ export const SEED_SETTINGS: StorefrontSettings = {
   },
   aboutStory:
     'Welcome to Drape N Grace, where timeless Indian ethnic fashion meets contemporary elegance. Discover thoughtfully presented styles, beautiful designs, and premium fashion collections created for women who appreciate effortless grace.',
-  ownerIntroImageUrl: '/assets/aistudio/file_00000000ec60921198b3367bb5c7a46a_b0e64df7.png',
+  ownerIntroImageUrl: '/assets/aistudio/file_000000003f34921081cb7611c41a8afe_3619477b.png',
 };
 
 export const INITIAL_MEDIA_LIBRARY: MediaAsset[] = [

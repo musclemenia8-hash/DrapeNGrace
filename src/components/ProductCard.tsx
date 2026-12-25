@@ -1,10 +1,13 @@
-import { memo, useState } from 'react';
+import { memo, useCallback, useState } from 'react';
 import { Eye, Heart, ShoppingBag } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { calculateDiscountPercent, formatINR } from '../lib/format';
+import { getFullUrl } from '../lib/imageUrl';
 import { useNetworkQuality } from '../hooks/useNetworkQuality';
 import { OptimizedImage } from './OptimizedImage';
 import type { Product } from '../types/store';
+
+const prefetchedFullUrls = new Set<string>();
 
 interface ProductCardProps {
   product: Product;
@@ -15,6 +18,16 @@ export const ProductCard = memo(function ProductCard({ product, priority = false
   const { navigate, isWishlisted, toggleWishlist, setQuickViewProduct, addToCart, openBuyNowModal } = useStore();
   const { allowPrefetch, preferCompactImages } = useNetworkQuality();
   const [hovered, setHovered] = useState(false);
+
+  const warmPrimaryImage = useCallback(() => {
+    if (!allowPrefetch) return;
+    const url = getFullUrl(product.primaryImage);
+    if (!url || prefetchedFullUrls.has(url)) return;
+    prefetchedFullUrls.add(url);
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = url;
+  }, [allowPrefetch, product.primaryImage]);
 
   const wishlisted = isWishlisted(product.id);
   const secondaryImage = product.images[1] || product.primaryImage;
@@ -37,7 +50,11 @@ export const ProductCard = memo(function ProductCard({ product, priority = false
   return (
     <article
       className="group flex flex-col h-full transition-transform duration-300 ease-out hover:-translate-y-1"
-      onMouseEnter={() => setHovered(true)}
+      onMouseEnter={() => {
+        setHovered(true);
+        warmPrimaryImage();
+      }}
+      onFocus={warmPrimaryImage}
       onMouseLeave={() => setHovered(false)}
     >
       {/* Unified luxury card frame with darker peach-pink / blush-pink bottom info panel */}

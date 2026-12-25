@@ -187,6 +187,8 @@ function isRemovedBaselineImage(url?: string): boolean {
   return url.includes('/assets/aistudio/17977623');
 }
 
+const OLD_OWNER_INTRO_IMAGE_URL = '/assets/aistudio/file_00000000ec60921198b3367bb5c7a46a_b0e64df7.png';
+
 function normalizeReturnPeriodText(text: string): string {
   return text
     .replace(/\b14 Days\b/g, '5 Days')
@@ -505,7 +507,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             heroSlides: mergedSlides,
             promoBanner: mergedPromo,
             returnPolicy: mergedReturnPolicy,
-            ownerIntroImageUrl: rawSettings.ownerIntroImageUrl || SEED_SETTINGS.ownerIntroImageUrl,
+            ownerIntroImageUrl:
+              !rawSettings.ownerIntroImageUrl || rawSettings.ownerIntroImageUrl === OLD_OWNER_INTRO_IMAGE_URL
+                ? SEED_SETTINGS.ownerIntroImageUrl
+                : rawSettings.ownerIntroImageUrl,
           });
         }
         if (!revSnap.empty) {

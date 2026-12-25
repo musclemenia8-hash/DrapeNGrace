@@ -248,7 +248,7 @@ export function HeroVideoSlider() {
       aria-label="Featured campaign showcase"
       className={
         showingOwnerIntro
-          ? 'relative w-full max-w-[960px] mx-auto aspect-[1672/941] bg-[#2F221D] overflow-hidden'
+          ? 'relative w-full aspect-[941/1672] sm:w-auto sm:h-[min(86vh,780px)] sm:max-w-full mx-auto bg-transparent overflow-hidden'
           : 'relative w-full h-[64vh] min-h-[380px] sm:h-[68vh] sm:min-h-[440px] max-h-[760px] bg-[#2F221D] overflow-hidden'
       }
     >

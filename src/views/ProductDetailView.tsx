@@ -22,6 +22,8 @@ import { useNetworkQuality } from '../hooks/useNetworkQuality';
 import { OptimizedImage } from '../components/OptimizedImage';
 import { ProductGridSection } from '../components/ProductGridSection';
 
+const preloadedGalleryUrls = new Set<string>();
+
 function upsertMetaTag(attr: 'name' | 'property', key: string, content: string) {
   let el = document.querySelector(`meta[${attr}="${key}"]`) as HTMLMetaElement | null;
   if (!el) {
@@ -155,12 +157,21 @@ export function ProductDetailView() {
     };
   }, [activeProduct, settings.brandName]);
 
-  // Preload adjacent gallery photo only on fast connections (skip on 2G/3G/Save-Data)
+  // Preload adjacent gallery photos (next + previous) once per URL on fast connections
   useEffect(() => {
     if (!allowPrefetch || gallery.length <= 1) return;
-    const nextIdx = (selectedIndex + 1) % gallery.length;
-    const pre = new Image();
-    pre.src = getFullUrl(gallery[nextIdx]);
+    const indices = [
+      (selectedIndex + 1) % gallery.length,
+      (selectedIndex - 1 + gallery.length) % gallery.length,
+    ];
+    for (const idx of indices) {
+      const url = getFullUrl(gallery[idx]);
+      if (!url || preloadedGalleryUrls.has(url)) continue;
+      preloadedGalleryUrls.add(url);
+      const pre = new Image();
+      pre.decoding = 'async';
+      pre.src = url;
+    }
   }, [allowPrefetch, gallery, selectedIndex]);
 
   // Keyboard navigation in fullscreen lightbox
@@ -414,7 +425,7 @@ export function ProductDetailView() {
                         src={getXsJpgUrl(img)}
                         onError={handleImageFallback(img, 'xs')}
                         alt={`${activeProduct.name} thumbnail ${idx + 1}`}
-                        loading={idx < 4 ? 'eager' : 'lazy'}
+                        loading={idx < 6 ? 'eager' : 'lazy'}
                         decoding="async"
                         className="w-full h-full object-cover object-top"
                       />

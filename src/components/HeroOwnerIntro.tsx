@@ -36,38 +36,40 @@ const GOLDEN_PARTICLES: Array<{
 
 /**
  * Exact 6-second cinematic Owner Introduction banner.
- * Preserves the exact 1672x941 (~16:9) aspect ratio inside a 960px target-width stage
- * with zero top/bottom gaps, zero cropping of the owner's face or branding,
- * and refined subtle cinematic lighting, contrast, sharpness, and depth.
+ * True edge-to-edge 9:16 portrait (941x1672) with zero side gaps, zero blurred/extra
+ * background layers, and zero cropping of the owner's face, body, or branding.
+ * All existing animations, light sweep, golden dust particles, grading, lighting,
+ * and caption remain completely unchanged.
  */
 export function HeroOwnerIntro({ imageUrl, active, cycleKey }: HeroOwnerIntroProps) {
   if (!imageUrl || !active) return null;
 
   const webpSrcSet = getResponsiveWebpSrcSet(imageUrl, false);
   const jpgSrcSet = getResponsiveJpgSrcSet(imageUrl, false);
+  const resolvedSrc = getFullUrl(imageUrl) || getFullJpgUrl(imageUrl);
 
   return (
     <div
       key={`owner-cinematic-${cycleKey}`}
-      className="animate-owner-stage-6s relative z-30 w-full aspect-[1672/941] overflow-hidden bg-transparent pointer-events-none select-none shadow-[0_14px_38px_rgba(44,20,26,0.22)]"
+      className="animate-owner-stage-6s relative z-30 w-full h-full aspect-[941/1672] overflow-hidden bg-transparent pointer-events-none select-none shadow-[0_14px_38px_rgba(44,20,26,0.22)]"
       aria-label="Founder and Owner Introduction"
     >
-      {/* Original uploaded Owner Banner Photograph — exact aspect ratio, uncropped, enhanced clarity & grading */}
+      {/* Supplied 9:16 portrait Owner Banner Photograph — true edge-to-edge fit, no extra background */}
       <picture className="animate-owner-photo-6s relative z-10 block w-full h-full">
         {webpSrcSet && (
-          <source type="image/webp" srcSet={webpSrcSet} sizes="(max-width: 960px) 100vw, 960px" />
+          <source type="image/webp" srcSet={webpSrcSet} sizes="(max-width: 640px) 100vw, 480px" />
         )}
         {jpgSrcSet && (
-          <source type="image/jpeg" srcSet={jpgSrcSet} sizes="(max-width: 960px) 100vw, 960px" />
+          <source type="image/jpeg" srcSet={jpgSrcSet} sizes="(max-width: 640px) 100vw, 480px" />
         )}
         <img
-          src={getFullUrl(imageUrl) || getFullJpgUrl(imageUrl)}
-          alt="Aprana Singh (B.A., LL.B.) — Founder & Owner of Drape N Grace"
+          src={resolvedSrc}
+          alt="Arpana Singh (B.A. L.L.B) — Founder & Owner of Drape N Grace"
           loading="eager"
           decoding="async"
           fetchPriority="high"
           onError={handleImageFallback(imageUrl, 'full')}
-          className="w-full h-full object-contain owner-banner-grade"
+          className="w-full h-full object-cover object-center owner-banner-grade"
         />
       </picture>
 
