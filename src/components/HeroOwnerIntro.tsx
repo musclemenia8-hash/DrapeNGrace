@@ -51,10 +51,10 @@ export function HeroOwnerIntro({ imageUrl, active, cycleKey }: HeroOwnerIntroPro
   return (
     <div
       key={`owner-cinematic-${cycleKey}`}
-      className="animate-owner-stage-6s relative z-30 w-full h-full aspect-[941/1672] overflow-hidden bg-transparent pointer-events-none select-none shadow-[0_14px_38px_rgba(44,20,26,0.22)]"
+      className="animate-owner-stage-6s relative z-30 w-full h-full aspect-[9/16] overflow-hidden bg-transparent pointer-events-none select-none shadow-[0_14px_38px_rgba(44,20,26,0.22)]"
       aria-label="Founder and Owner Introduction"
     >
-      {/* Supplied 9:16 portrait Owner Banner Photograph — true edge-to-edge fit, no extra background */}
+      {/* Supplied 9:16 portrait Owner Banner Photograph — edge-to-edge fill with no bars or gaps */}
       <picture className="animate-owner-photo-6s relative z-10 block w-full h-full">
         {webpSrcSet && (
           <source type="image/webp" srcSet={webpSrcSet} sizes="(max-width: 640px) 100vw, 480px" />
