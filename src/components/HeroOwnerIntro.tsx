@@ -64,7 +64,7 @@ export function HeroOwnerIntro({ imageUrl, active, cycleKey }: HeroOwnerIntroPro
         )}
         <img
           src={resolvedSrc}
-          alt="Arpana Singh (B.A. L.L.B) — Founder & Owner of Drape N Grace"
+          alt="Aprana Singh (B.A. L.L.B) — Founder & Owner of Drape N Grace"
           loading="eager"
           decoding="async"
           fetchPriority="high"

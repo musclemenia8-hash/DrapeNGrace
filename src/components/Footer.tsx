@@ -1,6 +1,6 @@
-import { MessageCircle, Facebook, Instagram } from 'lucide-react';
+import { Mail, MessageCircle, Phone, Facebook, Instagram } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { buildWhatsAppLink, safeExternalUrl } from '../lib/format';
+import { buildWhatsAppLink, normalizeWhatsAppDigits, safeExternalUrl } from '../lib/format';
 import { getFullUrl, getLogoFallbackUrl, getLogoWebpUrl, handleImageFallback } from '../lib/imageUrl';
 import { useNetworkQuality } from '../hooks/useNetworkQuality';
 import { OptimizedImage } from './OptimizedImage';
@@ -12,6 +12,9 @@ export function Footer() {
     settings.whatsappNumber,
     'Hello Drape N Grace, I have an enquiry about your products.'
   );
+  const callDigits = normalizeWhatsAppDigits(settings.contactPhone || settings.whatsappNumber);
+  const telHref = callDigits ? `tel:+${callDigits}` : '';
+  const contactEmail = (settings.contactEmail || '').trim();
   const fbUrl = safeExternalUrl(settings.facebookUrl);
   const igUrl = safeExternalUrl(settings.instagramUrl);
   // Strategic placement: use the 3rd campaign video in the footer to avoid repeating the opening hero/New Arrivals video
@@ -147,6 +150,21 @@ export function Footer() {
               <MessageCircle className="w-4 h-4 shrink-0" />
               <span>{settings.whatsappNumber}</span>
             </a>
+
+            <div className="space-y-1.5 text-[14px] font-medium text-[#3A2721]">
+              {telHref && (
+                <a href={telHref} className="flex items-center gap-2 hover:text-[#6E3B2B] hover:underline whitespace-nowrap">
+                  <Phone className="w-3.5 h-3.5 shrink-0 text-[#6E3B2B]" />
+                  <span>Call {settings.contactPhone || settings.whatsappNumber}</span>
+                </a>
+              )}
+              {contactEmail && (
+                <a href={`mailto:${contactEmail}`} className="flex items-center gap-2 hover:text-[#6E3B2B] hover:underline break-all">
+                  <Mail className="w-3.5 h-3.5 shrink-0 text-[#6E3B2B]" />
+                  <span>{contactEmail}</span>
+                </a>
+              )}
+            </div>
 
             {settings.businessAddress && (
               <p className="text-[14.5px] text-[#4A342C] leading-relaxed font-medium">{settings.businessAddress}</p>

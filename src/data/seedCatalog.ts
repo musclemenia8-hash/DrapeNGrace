@@ -2,8 +2,9 @@ import type { Category, Product, StorefrontSettings, MediaAsset } from '../types
 
 export const BRAND_LOGO_URL = '/assets/aistudio/1797762319933_dca60692.png';
 export const ADMIN_EMAIL = 'musclemenia8@gmail.com';
-export const WHATSAPP_DISPLAY = '+91 83689 28480';
-export const WHATSAPP_DIGITS = '918368928480';
+export const WHATSAPP_DISPLAY = '+91 99993 45026';
+export const WHATSAPP_DIGITS = '919999345026';
+export const CONTACT_EMAIL = 'drapengrace2026@gmail.com';
 
 export const SUIT_PRICE_REVISION = '2026-12-24-suit-v1';
 
@@ -1286,7 +1287,7 @@ export const SEED_SETTINGS: StorefrontSettings = {
   logoUrl: BRAND_LOGO_URL,
   whatsappNumber: WHATSAPP_DISPLAY,
   contactPhone: WHATSAPP_DISPLAY,
-  contactEmail: '',
+  contactEmail: CONTACT_EMAIL,
   businessAddress: '',
   facebookName: 'Drape N Grace',
   facebookUrl: '',
@@ -1374,7 +1375,7 @@ export const SEED_SETTINGS: StorefrontSettings = {
   },
   aboutStory:
     'Welcome to Drape N Grace, where timeless Indian ethnic fashion meets contemporary elegance. Discover thoughtfully presented styles, beautiful designs, and premium fashion collections created for women who appreciate effortless grace.',
-  ownerIntroImageUrl: '/assets/aistudio/file_000000003f34921081cb7611c41a8afe_3619477b.png',
+  ownerIntroImageUrl: '/assets/aistudio/file_00000000e8d8920b952facf673b2de1a_452a19e1.png',
 };
 
 export const INITIAL_MEDIA_LIBRARY: MediaAsset[] = [

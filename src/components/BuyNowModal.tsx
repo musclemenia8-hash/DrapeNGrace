@@ -234,7 +234,7 @@ export function BuyNowModal() {
         serverTarget,
       });
 
-      // Open WhatsApp click-to-chat directly for the customer to press Send to seller (+91 83689 28480)
+      // Open WhatsApp click-to-chat directly for the customer to press Send to seller (+91 99993 45026)
       const anchor = document.createElement('a');
       anchor.href = waHref;
       anchor.target = '_blank';

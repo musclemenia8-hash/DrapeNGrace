@@ -1,7 +1,7 @@
 import { FormEvent, useState } from 'react';
-import { Facebook, Instagram, MessageCircle, RefreshCw, ShieldCheck, Truck } from 'lucide-react';
+import { Facebook, Instagram, Mail, MessageCircle, Phone, RefreshCw, ShieldCheck, Truck } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { buildWhatsAppLink, safeExternalUrl } from '../lib/format';
+import { buildWhatsAppLink, normalizeWhatsAppDigits, safeExternalUrl } from '../lib/format';
 
 export function AboutView() {
   const { settings, navigate } = useStore();
@@ -74,6 +74,9 @@ export function ContactView() {
     settings.whatsappNumber,
     'Hello Drape N Grace, I have a question regarding your collection.'
   );
+  const callDigits = normalizeWhatsAppDigits(settings.contactPhone || settings.whatsappNumber);
+  const telHref = callDigits ? `tel:+${callDigits}` : '';
+  const contactEmail = (settings.contactEmail || '').trim();
   const fbUrl = safeExternalUrl(settings.facebookUrl);
   const igUrl = safeExternalUrl(settings.instagramUrl);
 
@@ -112,18 +115,43 @@ export function ContactView() {
             </div>
 
             <div className="space-y-2">
-              <p className="text-[13px] font-semibold text-[#6B524A]">WhatsApp Business</p>
-              <p className="text-[18px] font-semibold tabular-nums">{settings.whatsappNumber}</p>
-              <a
-                href={waHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 mt-2 px-5 py-2.5 rounded-full bg-[#49352F] text-[#F3E8D5] text-sm font-medium hover:bg-[#3A2924]"
-              >
-                <MessageCircle className="w-4 h-4" />
-                <span>Chat on WhatsApp</span>
-              </a>
+              <p className="text-[13px] font-semibold text-[#6B524A]">Booking &amp; Contact (Call / WhatsApp)</p>
+              {telHref ? (
+                <a
+                  href={telHref}
+                  className="inline-flex items-center gap-2 text-[18px] font-semibold tabular-nums hover:text-[#6E3B2B] hover:underline"
+                >
+                  <Phone className="w-4 h-4 shrink-0 text-[#967268]" />
+                  <span>{settings.contactPhone || settings.whatsappNumber}</span>
+                </a>
+              ) : (
+                <p className="text-[18px] font-semibold tabular-nums">{settings.whatsappNumber}</p>
+              )}
+              <div>
+                <a
+                  href={waHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 mt-2 px-5 py-2.5 rounded-full bg-[#49352F] text-[#F3E8D5] text-sm font-medium hover:bg-[#3A2924]"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  <span>Chat on WhatsApp</span>
+                </a>
+              </div>
             </div>
+
+            {contactEmail && (
+              <div className="space-y-1">
+                <p className="text-[13px] font-semibold text-[#6B524A]">Business Email</p>
+                <a
+                  href={`mailto:${contactEmail}`}
+                  className="inline-flex items-center gap-2 text-[15px] font-semibold text-[#49352F] hover:text-[#6E3B2B] hover:underline break-all"
+                >
+                  <Mail className="w-4 h-4 shrink-0 text-[#967268]" />
+                  <span>{contactEmail}</span>
+                </a>
+              </div>
+            )}
 
             {settings.businessAddress && (
               <div>
@@ -270,7 +298,22 @@ export function PrivacyPolicyView() {
           Account addresses and order details are strictly restricted to the signed-in customer account owner and authorized store administrators. Payment gateway credentials and sensitive secrets are never stored in browser code.
         </p>
         <p className="text-[15.5px] text-[#5C453D] leading-relaxed">
-          For data updates or support, contact WhatsApp Business: {settings.whatsappNumber}.
+          For data updates or support, contact WhatsApp Business / Call:{' '}
+          <a
+            href={`tel:+${normalizeWhatsAppDigits(settings.contactPhone || settings.whatsappNumber)}`}
+            className="underline font-medium hover:text-[#2E1E19]"
+          >
+            {settings.contactPhone || settings.whatsappNumber}
+          </a>
+          {settings.contactEmail && (
+            <>
+              {' '}or email{' '}
+              <a href={`mailto:${settings.contactEmail}`} className="underline font-medium hover:text-[#2E1E19]">
+                {settings.contactEmail}
+              </a>
+            </>
+          )}
+          .
         </p>
       </div>
     </div>

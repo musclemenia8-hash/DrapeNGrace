@@ -1124,9 +1124,15 @@ export function AdminDashboardView() {
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-medium mb-1">Business Address (optional)</label>
-                  <input value={draftSettings.businessAddress} onChange={(e) => setDraftSettings({ ...draftSettings, businessAddress: e.target.value })} className="w-full h-10 px-3 rounded-xl bg-[#F3E8D5] border border-[#C9B393] text-sm" />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-medium mb-1">Business Contact Email</label>
+                    <input type="email" value={draftSettings.contactEmail} onChange={(e) => setDraftSettings({ ...draftSettings, contactEmail: e.target.value })} placeholder="drapengrace2026@gmail.com" className="w-full h-10 px-3 rounded-xl bg-[#F3E8D5] border border-[#C9B393] text-sm" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium mb-1">Business Address (optional)</label>
+                    <input value={draftSettings.businessAddress} onChange={(e) => setDraftSettings({ ...draftSettings, businessAddress: e.target.value })} className="w-full h-10 px-3 rounded-xl bg-[#F3E8D5] border border-[#C9B393] text-sm" />
+                  </div>
                 </div>
 
                 <div>

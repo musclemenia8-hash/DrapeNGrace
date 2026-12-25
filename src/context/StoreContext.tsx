@@ -187,7 +187,11 @@ function isRemovedBaselineImage(url?: string): boolean {
   return url.includes('/assets/aistudio/17977623');
 }
 
-const OLD_OWNER_INTRO_IMAGE_URL = '/assets/aistudio/file_00000000ec60921198b3367bb5c7a46a_b0e64df7.png';
+const OLD_OWNER_INTRO_IMAGE_URLS = new Set([
+  '/assets/aistudio/file_00000000ec60921198b3367bb5c7a46a_b0e64df7.png',
+  '/assets/aistudio/file_000000003f34921081cb7611c41a8afe_3619477b.png',
+]);
+const OLD_PHONE_DIGITS = new Set(['8368928480', '918368928480']);
 
 function normalizeReturnPeriodText(text: string): string {
   return text
@@ -500,15 +504,26 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           const mergedAnnouncements = (rawSettings.announcements || SEED_SETTINGS.announcements).map((a) =>
             normalizeReturnPeriodText(a)
           );
+          const rawWaDigits = (rawSettings.whatsappNumber || '').replace(/[^\d]/g, '');
+          const rawPhoneDigits = (rawSettings.contactPhone || '').replace(/[^\d]/g, '');
           setSettings({
             ...SEED_SETTINGS,
             ...rawSettings,
+            whatsappNumber:
+              rawSettings.whatsappNumber && !OLD_PHONE_DIGITS.has(rawWaDigits)
+                ? rawSettings.whatsappNumber
+                : SEED_SETTINGS.whatsappNumber,
+            contactPhone:
+              rawSettings.contactPhone && !OLD_PHONE_DIGITS.has(rawPhoneDigits)
+                ? rawSettings.contactPhone
+                : SEED_SETTINGS.contactPhone,
+            contactEmail: rawSettings.contactEmail || SEED_SETTINGS.contactEmail,
             announcements: mergedAnnouncements,
             heroSlides: mergedSlides,
             promoBanner: mergedPromo,
             returnPolicy: mergedReturnPolicy,
             ownerIntroImageUrl:
-              !rawSettings.ownerIntroImageUrl || rawSettings.ownerIntroImageUrl === OLD_OWNER_INTRO_IMAGE_URL
+              !rawSettings.ownerIntroImageUrl || OLD_OWNER_INTRO_IMAGE_URLS.has(rawSettings.ownerIntroImageUrl)
                 ? SEED_SETTINGS.ownerIntroImageUrl
                 : rawSettings.ownerIntroImageUrl,
           });
