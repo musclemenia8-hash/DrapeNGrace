@@ -1295,6 +1295,7 @@ export const SEED_SETTINGS: StorefrontSettings = {
   instagramUrl: '',
   announcements: [
     'Pan India Delivery Available',
+    'Delivery Within 5 Days',
     'Premium Quality Fabric',
     'Latest Ethnic Wear Collection',
     'Elegant Designs for Every Occasion',

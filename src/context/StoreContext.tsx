@@ -513,9 +513,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             windowDays: rawReturn.windowDays === 14 ? 5 : rawReturn.windowDays,
             eligibility: normalizeReturnPeriodText(rawReturn.eligibility || SEED_SETTINGS.returnPolicy.eligibility),
           };
-          const mergedAnnouncements = (rawSettings.announcements || SEED_SETTINGS.announcements).map((a) =>
+          const baseAnnouncements = (rawSettings.announcements || SEED_SETTINGS.announcements).map((a) =>
             normalizeReturnPeriodText(a)
           );
+          const hasDelivery5Days = baseAnnouncements.some((a) =>
+            a.toLowerCase().includes('delivery within 5 days')
+          );
+          const mergedAnnouncements = hasDelivery5Days
+            ? baseAnnouncements
+            : ['Delivery Within 5 Days', ...baseAnnouncements];
           const rawWaDigits = (rawSettings.whatsappNumber || '').replace(/[^\d]/g, '');
           const rawPhoneDigits = (rawSettings.contactPhone || '').replace(/[^\d]/g, '');
           setSettings({

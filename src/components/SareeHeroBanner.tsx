@@ -201,6 +201,10 @@ export function SareeHeroBanner() {
             Discover the Beauty of Timeless Indian Sarees
           </p>
 
+          <p className="font-serif italic text-[17.5px] sm:text-[20px] lg:text-[21.5px] text-[#F7DFA8] font-medium leading-snug max-w-xl mx-auto lg:mx-0 tracking-[0.015em] drop-shadow-[0_1px_6px_rgba(24,4,10,0.35)]">
+            Kanchipuram Sarees &amp; Jaipur Chiffon Sarees – Where Traditional Beauty Meets Timeless Elegance.
+          </p>
+
           <div className="pt-2 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5 sm:gap-4">
             <button
               type="button"
