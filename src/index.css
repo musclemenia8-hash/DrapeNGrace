@@ -60,7 +60,7 @@
   }
 }
 
-/* Mandatory LEFT -> RIGHT continuous marquee animation */
+/* Ultra-smooth GPU-composited LEFT -> RIGHT continuous marquee animation */
 @keyframes marquee-ltr {
   0% {
     transform: translate3d(-50%, 0, 0);
@@ -70,20 +70,34 @@
   }
 }
 
-.animate-marquee-ltr {
-  display: flex;
-  width: max-content;
-  will-change: transform;
-  animation: marquee-ltr 32s linear infinite;
+.marquee-viewport {
+  contain: layout paint;
+  transform: translateZ(0);
 }
 
-.animate-marquee-ltr:hover {
-  animation-play-state: paused;
+.animate-marquee-ltr {
+  display: flex;
+  flex-wrap: nowrap;
+  width: max-content;
+  will-change: transform;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform: translate3d(-50%, 0, 0);
+  animation-name: marquee-ltr;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  animation-duration: 56s;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .animate-marquee-ltr:hover {
+    animation-play-state: paused;
+  }
 }
 
 @media (max-width: 640px) {
   .animate-marquee-ltr {
-    animation-duration: 24s;
+    animation-duration: 46s;
   }
 }
 

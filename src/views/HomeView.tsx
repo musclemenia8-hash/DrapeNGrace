@@ -9,6 +9,33 @@ import { CircularCategoryStrip } from '../components/CircularCategoryStrip';
 import { ProductGridSection } from '../components/ProductGridSection';
 import { OptimizedImage } from '../components/OptimizedImage';
 
+// Display priority order for the five newly added sarees (actual records, zero duplicates)
+const PRIORITY_SAREE_IDS = [
+  'saree-new-05', // SAREE-024: Off White Net Saree with Pearl Work — ₹2,000
+  'saree-new-06', // SAREE-025: Pista Green Net Saree with Pearl Work — ₹2,000
+  'saree-new-07', // SAREE-026: Hot Pink Designer Saree with Blouse — ₹1,900
+  'saree-new-08', // SAREE-027: Baby Pink Chiffon Saree with Cut Work — ₹1,900
+  'saree-new-09', // SAREE-028: Dark Green Chiffon Saree with Cut Dana & Pearl Work — ₹1,900
+];
+
+function prioritizeWithNewSarees<T extends { id: string }>(priorityItems: T[], sectionItems: T[]): T[] {
+  const seen = new Set<string>();
+  const ordered: T[] = [];
+  for (const item of priorityItems) {
+    if (!seen.has(item.id)) {
+      seen.add(item.id);
+      ordered.push(item);
+    }
+  }
+  for (const item of sectionItems) {
+    if (!seen.has(item.id)) {
+      seen.add(item.id);
+      ordered.push(item);
+    }
+  }
+  return ordered;
+}
+
 export function HomeView() {
   const { products, settings, reviews, navigate, isAdmin } = useStore();
   const { allowVideoAutoplay, isPageVisible } = useNetworkQuality();
@@ -17,13 +44,29 @@ export function HomeView() {
   const { activeProducts, featured, newArrivals, bestSellers, trending, productsWithVideos, approvedReviews } =
     useMemo(() => {
       const active = products.filter((p) => p.status === 'active');
+      const byId = new Map(active.map((p) => [p.id, p]));
+      const prioritySarees = PRIORITY_SAREE_IDS.map((id) => byId.get(id)).filter(
+        (p): p is NonNullable<typeof p> => Boolean(p)
+      );
       const flaggedFeatured = active.filter((p) => p.isFeatured);
       return {
         activeProducts: active,
-        featured: flaggedFeatured.length > 0 ? flaggedFeatured : active.slice(0, 6),
-        newArrivals: active.filter((p) => p.isNewArrival),
-        bestSellers: active.filter((p) => p.isBestSeller),
-        trending: active.filter((p) => p.isTrending),
+        featured: prioritizeWithNewSarees(
+          prioritySarees,
+          flaggedFeatured.length > 0 ? flaggedFeatured : active.slice(0, 6)
+        ),
+        newArrivals: prioritizeWithNewSarees(
+          prioritySarees,
+          active.filter((p) => p.isNewArrival)
+        ),
+        bestSellers: prioritizeWithNewSarees(
+          prioritySarees,
+          active.filter((p) => p.isBestSeller)
+        ),
+        trending: prioritizeWithNewSarees(
+          prioritySarees,
+          active.filter((p) => p.isTrending)
+        ),
         productsWithVideos: active.filter((p) => p.videos && p.videos.length > 0),
         approvedReviews: reviews.filter((r) => r.status === 'approved'),
       };

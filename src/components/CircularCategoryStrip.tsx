@@ -14,7 +14,12 @@ export function CircularCategoryStrip() {
 
   const visibleCats = [...categories]
     .filter((c) => c.visible)
-    .sort((a, b) => a.sortOrder - b.sortOrder);
+    .sort((a, b) => {
+      const aIsSarees = a.slug.toLowerCase() === 'sarees' ? 0 : 1;
+      const bIsSarees = b.slug.toLowerCase() === 'sarees' ? 0 : 1;
+      if (aIsSarees !== bIsSarees) return aIsSarees - bIsSarees;
+      return a.sortOrder - b.sortOrder;
+    });
 
   if (visibleCats.length === 0) return null;
 
