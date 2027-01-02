@@ -3,7 +3,7 @@ import { ArrowRight, Sparkles } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { OptimizedImage } from './OptimizedImage';
 
-const HERO_SAREE_PRIMARY = '/assets/aistudio/1798120808249_e2454542.jpg';
+const HERO_BANNER_IMAGE = '/assets/aistudio/file_0000000034e49210b281fbcc594eeb02_858a9c2f.png';
 const HERO_SAREE_DETAIL = '/assets/aistudio/1798120808152_83808040.png';
 const HERO_SAREE_PRODUCT_ID = 'saree-new-01';
 
@@ -40,9 +40,6 @@ export function SareeHeroBanner() {
   const [parallaxY, setParallaxY] = useState(0);
 
   const featuredSaree = products.find((p) => p.id === HERO_SAREE_PRODUCT_ID) || null;
-  const primaryImage = featuredSaree?.images.includes(HERO_SAREE_PRIMARY)
-    ? HERO_SAREE_PRIMARY
-    : featuredSaree?.primaryImage || HERO_SAREE_PRIMARY;
   const detailImage = featuredSaree?.images.includes(HERO_SAREE_DETAIL)
     ? HERO_SAREE_DETAIL
     : featuredSaree?.images[3] || HERO_SAREE_DETAIL;
@@ -253,12 +250,12 @@ export function SareeHeroBanner() {
               className="group relative block w-full aspect-[3/4] rounded-[28px] overflow-hidden border border-[#EBC982]/75 shadow-[0_26px_60px_rgba(18,3,9,0.52)] bg-[#401222] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F3D89A]"
             >
               <OptimizedImage
-                src={primaryImage}
-                alt="Rani Pink saree with circular Pichwai-inspired medallion borders — Marwari Collection campaign"
+                src={HERO_BANNER_IMAGE}
+                alt="Three women in traditional Indian outfits creating a vibrant floral rangoli — Drape N Grace campaign"
                 variant="full"
                 sizes="(max-width: 1024px) 90vw, 460px"
                 priority
-                className="w-full h-full object-cover object-top saree-hero-kenburns transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                className="w-full h-full object-cover object-[50%_88%] saree-hero-kenburns transition-transform duration-700 ease-out group-hover:scale-[1.04]"
               />
               {/* Subtle warm vignette along the very bottom edge only — garment colors remain faithful */}
               <div
